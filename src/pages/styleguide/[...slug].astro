@@ -1,0 +1,188 @@
+---
+/**
+ * Dev-only component catalogue (`pnpm dev` → /styleguide/). Emits nothing in production builds.
+ * Copy here is sample text for reviewing components, not site content.
+ */
+import Badge from "@/components/Badge.astro";
+import Callout from "@/components/Callout.astro";
+import NewBadge from "@/components/NewBadge.astro";
+import Panel from "@/components/Panel.astro";
+import PixelButton from "@/components/PixelButton.astro";
+import PixelIcon from "@/components/PixelIcon.astro";
+import StatusBadge from "@/components/StatusBadge.astro";
+import TagChip from "@/components/TagChip.astro";
+import { type IconName, icons } from "@/icons/generated.ts";
+import Base from "@/layouts/Base.astro";
+
+export function getStaticPaths() {
+  return import.meta.env.PROD ? [] : [{ params: { slug: undefined } }];
+}
+
+const swatches = [
+  ["bg", "--bg"],
+  ["surface", "--surface"],
+  ["text", "--text"],
+  ["muted", "--text-muted"],
+  ["heading", "--heading"],
+  ["link", "--link"],
+  ["success", "--success"],
+  ["danger", "--danger"],
+  ["rule", "--rule"],
+  ["panel 1", "--panel-1"],
+  ["panel 2", "--panel-2"],
+  ["panel 3", "--panel-3"],
+  ["gold", "--fill-gold"],
+  ["cyan", "--fill-cyan"],
+  ["green", "--fill-green"],
+  ["red", "--fill-red"],
+  ["navy", "--fill-navy"],
+  ["slate", "--fill-slate"],
+];
+const iconNames = Object.keys(icons) as IconName[];
+const recent = new Date(Date.now() - 3 * 86_400_000);
+---
+
+<Base title="Styleguide" description="Component catalogue (dev only)" locale="en" noindex>
+  <div class="container sg stack" style="--stack-space: var(--space-7)">
+    <h1>Styleguide</h1>
+
+    <section class="stack">
+      <h2>Tokens</h2>
+      <ul role="list" class="swatches">
+        {swatches.map(([label, v]) => (
+          <li>
+            <span class="sw" style={`background: var(${v})`} />
+            <code>{v}</code>
+            <span class="muted-text">{label}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="stack">
+      <h2>Type</h2>
+      <h1>Heading one</h1>
+      <h2>Heading two</h2>
+      <h3>Heading three</h3>
+      <p class="prose">
+        Body text is IBM Plex Sans at 18px with a 1.7 line height and a 70ch measure. It has{" "}
+        <a href="#">a link</a>, some <strong>strong text</strong> and inline <code>code()</code>.
+      </p>
+    </section>
+
+    <section class="stack">
+      <h2>Panel</h2>
+      <Panel reveal>
+        <h3>Panel heading</h3>
+        <p>
+          White text on the gradient, with a <a href="#">pale cyan link</a> and{" "}
+          <span class="muted">muted text</span>.
+        </p>
+        <ul role="list" class="list">
+          <li>
+            <a class="marker" href="#">
+              Hover or tab to me
+            </a>
+          </li>
+          <li>
+            <a class="marker" href="#">
+              The ▶ marker is the focus ring
+            </a>
+          </li>
+        </ul>
+      </Panel>
+    </section>
+
+    <section class="stack">
+      <h2>Buttons</h2>
+      <div class="cluster" style="--cluster-gap: var(--space-5)">
+        <PixelButton href="#" iconEnd="arrow">
+          View Projects
+        </PixelButton>
+        <PixelButton variant="secondary">Read the Blog</PixelButton>
+        <PixelButton size="sm">Small</PixelButton>
+        <PixelButton variant="ghost" href="#" icon="download">
+          Download CV
+        </PixelButton>
+      </div>
+    </section>
+
+    <section class="stack">
+      <h2>Badges and chips</h2>
+      <div class="cluster">
+        <Badge tone="red">Featured</Badge>
+        <NewBadge date={recent} />
+        <StatusBadge status="completed" />
+        <StatusBadge status="in-progress" />
+        <StatusBadge status="archived" />
+      </div>
+      <div class="cluster">
+        <TagChip>FastAPI</TagChip>
+        <TagChip href="#">PostgreSQL</TagChip>
+        <TagChip toggle active>
+          Python
+        </TagChip>
+        <TagChip toggle>Go</TagChip>
+      </div>
+    </section>
+
+    <section class="stack">
+      <h2>Callouts</h2>
+      <Callout type="note">
+        <p>A note for extra context.</p>
+      </Callout>
+      <Callout type="tip">
+        <p>A tip that saves the reader time.</p>
+      </Callout>
+      <Callout type="warn">
+        <p>A warning about a common mistake.</p>
+      </Callout>
+      <Callout type="success" role="status">
+        <p>Thanks! Your message was sent.</p>
+      </Callout>
+    </section>
+
+    <section class="stack">
+      <h2>Icons</h2>
+      <ul role="list" class="icons">
+        {iconNames.map((n) => (
+          <li>
+            <PixelIcon name={n} size={32} />
+            <code>{n}</code>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .sg {
+    padding-block: var(--space-7);
+  }
+  .swatches,
+  .icons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: var(--space-3);
+    font-size: 0.875rem;
+  }
+  .swatches li,
+  .icons li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .sw {
+    inline-size: 2rem;
+    block-size: 2rem;
+    border: 2px solid var(--outline);
+    flex: none;
+  }
+  .muted-text {
+    color: var(--text-muted);
+  }
+  .list {
+    margin-block-start: var(--space-3);
+  }
+</style>

@@ -1,0 +1,157 @@
+---
+/**
+ * Site header: pixel logo, nav, theme toggle. Below 56rem the nav collapses into a full-screen
+ * menu panel built on the native `popover` attribute: no JS, Esc closes it, works everywhere
+ * modern.
+ */
+import { site } from "@/config/site.ts";
+import { dirOf, type Locale, localePath, useT } from "@/i18n/index.ts";
+import NavList from "./NavList.astro";
+import Panel from "./Panel.astro";
+import PixelIcon from "./PixelIcon.astro";
+import ThemeToggle from "./ThemeToggle.astro";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = useT(locale);
+---
+
+<header class="site-header">
+  <div class="container bar">
+    <a class="logo" href={localePath(locale, "/")}>
+      <span class="logo-latin" lang="en">
+        {site.logo}
+      </span>
+      {dirOf(locale) === "rtl" && <span class="logo-ar">{site.nameAr}</span>}
+    </a>
+
+    <nav class="desktop-nav" aria-label={t("nav.label")}>
+      <NavList locale={locale} />
+    </nav>
+
+    <div class="tools">
+      <ThemeToggle locale={locale} />
+      <button class="menu-btn" type="button" popovertarget="mobile-menu" aria-haspopup="true">
+        <PixelIcon name="menu" size={20} />
+        <span>{t("nav.menu")}</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="mobile-menu" popover class="mobile-menu">
+    <Panel padding="lg" class="mobile-panel">
+      <div class="mobile-top">
+        <span class="logo-latin" lang="en">
+          {site.logo}
+        </span>
+        <button
+          class="close-btn"
+          type="button"
+          popovertarget="mobile-menu"
+          popovertargetaction="hide"
+          aria-label={t("nav.close")}
+        >
+          <PixelIcon name="close" size={20} />
+        </button>
+      </div>
+      <nav aria-label={t("nav.label")}>
+        <NavList locale={locale} layout="column" />
+      </nav>
+    </Panel>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 50;
+    background: var(--bg);
+    border-block-end: 2px solid var(--rule);
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-block-size: 4.25rem;
+  }
+  .logo {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    color: var(--heading);
+    text-decoration: none;
+    margin-inline-end: auto;
+  }
+  .logo-latin {
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    letter-spacing: 0.04em;
+  }
+  .logo-ar {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+  }
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .menu-btn,
+  .close-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    padding-inline: 0.75em;
+    background: transparent;
+    color: inherit;
+    border: 2px solid var(--rule);
+    border-radius: 3px;
+    cursor: pointer;
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+  }
+  .close-btn {
+    justify-content: center;
+    padding: 0;
+    border-color: currentColor;
+  }
+
+  .mobile-menu {
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: none;
+    max-block-size: none;
+    margin: 0;
+    padding: var(--space-3);
+    border: 0;
+    background: var(--bg);
+    color: var(--text);
+  }
+  .mobile-menu :global(.mobile-panel) {
+    min-block-size: 100%;
+  }
+  .mobile-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-block-end: var(--space-6);
+  }
+
+  @media (min-width: 56rem) {
+    .menu-btn,
+    .mobile-menu {
+      display: none;
+    }
+  }
+  @media (max-width: 55.99rem) {
+    .desktop-nav {
+      display: none;
+    }
+  }
+</style>

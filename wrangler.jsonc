@@ -1,0 +1,9 @@
+// Cloudflare Workers config. `main` is the adapter's entrypoint; static assets are wired in by the
+// adapter at build time. Secrets (Resend, GitHub OAuth) are set with `pnpm wrangler secret put`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "abderrahim-portfolio",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+}

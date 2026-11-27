@@ -1,0 +1,27 @@
+---
+/**
+ * "New" for items under `site.newForDays` days old. Decided at build time; because the site is
+ * static, `data-new-until` lets a tiny script in Base.astro hide the badge once it has expired,
+ * even if no rebuild has happened since.
+ */
+import { site } from "@/config/site.ts";
+import { type Locale, useT } from "@/i18n/index.ts";
+import { isNew, newUntil } from "@/lib/dates.ts";
+import Badge from "./Badge.astro";
+
+interface Props {
+  date: Date;
+  locale?: Locale;
+  /** only for previews/tests: pretend "now" is this date */
+  now?: Date;
+}
+const { date, locale = "en", now } = Astro.props;
+const t = useT(locale);
+const show = isNew(date, now, site.newForDays);
+---
+
+{show && (
+  <Badge tone="cyan" data-new-until={newUntil(date, site.newForDays)}>
+    {t("badge.new")}
+  </Badge>
+)}

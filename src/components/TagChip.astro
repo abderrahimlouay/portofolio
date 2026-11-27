@@ -1,0 +1,70 @@
+---
+/**
+ * A tech or tag chip. Plain label by default; a link when `href` is set; a toggle button
+ * (for client-side filters) when `toggle` is set — `active` then maps to aria-pressed.
+ */
+import type { IconName } from "@/icons/generated.ts";
+import PixelIcon from "./PixelIcon.astro";
+
+interface Props {
+  href?: string;
+  toggle?: boolean;
+  active?: boolean;
+  icon?: IconName;
+  class?: string;
+  [key: `data-${string}`]: string;
+}
+const { href, toggle = false, active = false, icon, class: cls, ...rest } = Astro.props;
+const classes = ["chip", { active }, cls];
+---
+
+{href ? (
+  <a href={href} class:list={classes} aria-current={active ? "page" : undefined} {...rest}>
+    {icon && <PixelIcon name={icon} />}
+    <slot />
+  </a>
+) : toggle ? (
+  <button type="button" class:list={classes} aria-pressed={active ? "true" : "false"} {...rest}>
+    {icon && <PixelIcon name={icon} />}
+    <slot />
+  </button>
+) : (
+  <span class:list={classes} {...rest}>
+    {icon && <PixelIcon name={icon} />}
+    <slot />
+  </span>
+)}
+
+<style>
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.2em 0.65em;
+    background: var(--surface);
+    color: var(--text);
+    border: 2px solid var(--rule);
+    border-radius: 3px;
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    text-decoration: none;
+    text-shadow: none;
+    white-space: nowrap;
+  }
+  a.chip,
+  button.chip {
+    cursor: pointer;
+    min-block-size: 32px;
+  }
+  a.chip:hover,
+  button.chip:hover {
+    border-color: var(--marker);
+  }
+  .chip.active,
+  .chip[aria-pressed="true"] {
+    background: var(--fill-cyan);
+    color: var(--on-light-fill);
+    border-color: var(--outline);
+  }
+</style>

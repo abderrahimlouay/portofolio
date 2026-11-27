@@ -1,0 +1,96 @@
+---
+/**
+ * Light/dark switch. The page follows the system setting until the visitor picks; the choice is
+ * remembered (storage wrapped in try/catch). The pre-paint script in Base.astro applies it before
+ * first paint, so there is no flash. Hidden without JS, since it couldn't do anything.
+ */
+import { type Locale, useT } from "@/i18n/index.ts";
+import PixelIcon from "./PixelIcon.astro";
+
+interface Props {
+  locale?: Locale;
+}
+const { locale = "en" } = Astro.props;
+const t = useT(locale);
+---
+
+<button
+  type="button"
+  class="theme-toggle"
+  data-theme-toggle
+  data-label-light={t("theme.toLight")}
+  data-label-dark={t("theme.toDark")}
+  aria-label={t("theme.toLight")}
+  hidden
+>
+  <PixelIcon name="sun" size={20} class="i-sun" />
+  <PixelIcon name="moon" size={20} class="i-moon" />
+</button>
+
+<script>
+  const root = document.documentElement;
+  const current = () =>
+    root.dataset.theme ?? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  for (const btn of document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]")) {
+    const sync = () => {
+      const dark = current() === "dark";
+      btn.setAttribute("aria-label", (dark ? btn.dataset.labelLight : btn.dataset.labelDark) ?? "");
+    };
+    btn.hidden = false;
+    sync();
+    btn.addEventListener("click", () => {
+      const next = current() === "dark" ? "light" : "dark";
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem("theme", next);
+      } catch {
+        /* storage blocked: the choice lasts for this page only */
+      }
+      document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]").forEach((b) => {
+        b.setAttribute(
+          "aria-label",
+          (next === "dark" ? b.dataset.labelLight : b.dataset.labelDark) ?? "",
+        );
+      });
+    });
+    matchMedia("(prefers-color-scheme: light)").addEventListener("change", sync);
+  }
+</script>
+
+<style>
+  .theme-toggle {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    background: transparent;
+    color: var(--text);
+    border: 2px solid var(--rule);
+    border-radius: 3px;
+    cursor: pointer;
+  }
+  .theme-toggle[hidden] {
+    display: none;
+  }
+  .theme-toggle:hover {
+    border-color: var(--marker);
+  }
+  /* In dark mode show the sun (switch to light); in light mode show the moon. */
+  .theme-toggle :global(.i-moon) {
+    display: none;
+  }
+  :global(:root[data-theme="light"]) .theme-toggle :global(.i-sun) {
+    display: none;
+  }
+  :global(:root[data-theme="light"]) .theme-toggle :global(.i-moon) {
+    display: inline-block;
+  }
+  @media (prefers-color-scheme: light) {
+    :global(:root:not([data-theme="dark"])) .theme-toggle :global(.i-sun) {
+      display: none;
+    }
+    :global(:root:not([data-theme="dark"])) .theme-toggle :global(.i-moon) {
+      display: inline-block;
+    }
+  }
+</style>

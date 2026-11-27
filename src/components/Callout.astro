@@ -1,0 +1,66 @@
+---
+/** Pixel-framed box with a label tab, for notes, tips, warnings and success messages. */
+import { type Locale, useT } from "@/i18n/index.ts";
+
+interface Props {
+  type?: "note" | "tip" | "warn" | "success";
+  /** overrides the default tab label ("Note", "Tip"…) */
+  label?: string;
+  locale?: Locale;
+  /** "status" for messages announced after an action, e.g. the contact form's success */
+  role?: "note" | "status" | "alert";
+}
+const { type = "note", label, locale = "en", role = "note" } = Astro.props;
+const t = useT(locale);
+---
+
+<div class="callout" data-type={type} role={role}>
+  <p class="tab">{label ?? t(`callout.${type}`)}</p>
+  <div class="body">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .callout {
+    --accent: var(--fill-cyan);
+    position: relative;
+    margin-block: var(--space-6) var(--space-5);
+    padding: var(--space-5) var(--space-5) var(--space-4);
+    background: var(--surface);
+    color: var(--text);
+    border: 3px solid var(--accent);
+    box-shadow:
+      0 0 0 2px var(--outline),
+      var(--pixel) var(--pixel) 0 2px var(--shadow-hard);
+  }
+  .callout[data-type="tip"],
+  .callout[data-type="success"] {
+    --accent: var(--fill-green);
+  }
+  .callout[data-type="warn"] {
+    --accent: var(--fill-gold);
+  }
+  .tab {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: var(--space-4);
+    translate: 0 -60%;
+    padding: 0.35em 0.7em;
+    background: var(--accent);
+    color: var(--on-light-fill);
+    border: 2px solid var(--outline);
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+  .body > :global(* + *) {
+    margin-block-start: var(--space-3);
+  }
+  @media (forced-colors: active) {
+    .callout,
+    .tab {
+      border-color: CanvasText;
+    }
+  }
+</style>

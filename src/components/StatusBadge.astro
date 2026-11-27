@@ -1,0 +1,15 @@
+---
+import { type Locale, useT } from "@/i18n/index.ts";
+import Badge from "./Badge.astro";
+
+export type ProjectStatus = "completed" | "in-progress" | "archived";
+interface Props {
+  status: ProjectStatus;
+  locale?: Locale;
+}
+const { status, locale = "en" } = Astro.props;
+const t = useT(locale);
+const tone = ({ completed: "green", "in-progress": "gold", archived: "slate" } as const)[status];
+---
+
+<Badge tone={tone}>{t(`status.${status}`)}</Badge>

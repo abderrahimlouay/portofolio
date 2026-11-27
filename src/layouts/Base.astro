@@ -1,0 +1,57 @@
+---
+import "@/styles/global.css";
+import pressStart from "@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff2?url";
+import plexSans from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url";
+import Footer from "@/components/Footer.astro";
+import Header from "@/components/Header.astro";
+import SeoHead, { type SeoProps } from "@/components/SeoHead.astro";
+import { dirOf, useT } from "@/i18n/index.ts";
+
+type Props = SeoProps;
+const props = Astro.props;
+const { locale } = props;
+const t = useT(locale);
+---
+
+<!doctype html>
+<html lang={locale} dir={dirOf(locale)}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Apply a saved theme before first paint (no flash). Without a saved choice the page
+         follows the system via CSS `color-scheme`. -->
+    <script is:inline>
+      try {
+        const t = localStorage.getItem("theme");
+        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+    <link rel="preload" href={pressStart} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={plexSans} as="font" type="font/woff2" crossorigin />
+    <SeoHead {...props} />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">
+      {t("site.skip")}
+    </a>
+    <Header locale={locale} />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer locale={locale} />
+    <script>
+      // Static site: hide "New" badges that expired since the last build.
+      const now = Date.now();
+      document.querySelectorAll<HTMLElement>("[data-new-until]").forEach((el) => {
+        if (now > Number(el.dataset.newUntil)) el.remove();
+      });
+    </script>
+  </body>
+</html>
+
+<style>
+  main:focus {
+    outline: none;
+  }
+</style>

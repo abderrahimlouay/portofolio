@@ -1,0 +1,42 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "@/layouts/Base.astro";
+import { intlLocale, useT } from "@/i18n/index.ts";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("pages", (e) => e.id.startsWith("en/"));
+  return entries.map((entry) => ({ params: { legal: entry.id.slice(3) }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const t = useT("en");
+const { Content } = await render(entry);
+const updated = new Intl.DateTimeFormat(intlLocale.en, { dateStyle: "long" }).format(
+  entry.data.updated,
+);
+---
+
+<Base title={entry.data.title} description={entry.data.description} locale="en">
+  <article class="container page">
+    <h1>{entry.data.title}</h1>
+    <p class="updated">
+      <time datetime={entry.data.updated.toISOString()}>
+        {t("page.updated", { date: updated })}
+      </time>
+    </p>
+    <div class="prose">
+      <Content />
+    </div>
+  </article>
+</Base>
+
+<style>
+  .page {
+    padding-block: var(--space-7);
+  }
+  .updated {
+    margin-block: var(--space-2) var(--space-6);
+    color: var(--text-muted);
+    font-size: 0.9375rem;
+  }
+</style>

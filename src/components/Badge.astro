@@ -1,0 +1,52 @@
+---
+/** Small fixed-colour label. Text colour is chosen per fill so every tone passes AA. */
+interface Props {
+  tone?: "gold" | "cyan" | "green" | "red" | "navy" | "slate";
+  class?: string;
+  [key: `data-${string}`]: string | number;
+}
+const { tone = "cyan", class: cls, ...rest } = Astro.props;
+---
+
+<span class:list={["badge", `tone-${tone}`, cls]} {...rest}>
+  <slot />
+</span>
+
+<style>
+  .badge {
+    display: inline-block;
+    padding: 0.4em 0.6em 0.35em;
+    border: 2px solid var(--outline);
+    border-radius: 2px;
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-shadow: none;
+    vertical-align: middle;
+  }
+  .tone-gold {
+    background: var(--fill-gold);
+    color: var(--on-light-fill);
+  }
+  .tone-cyan {
+    background: var(--fill-cyan);
+    color: var(--on-light-fill);
+  }
+  .tone-green {
+    background: var(--fill-green);
+    color: var(--on-light-fill);
+  }
+  .tone-red {
+    background: var(--fill-red);
+    color: var(--on-dark-fill);
+  }
+  .tone-navy {
+    background: var(--fill-navy);
+    color: var(--on-dark-fill);
+  }
+  .tone-slate {
+    background: var(--fill-slate);
+    color: var(--on-dark-fill);
+  }
+</style>

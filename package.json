@@ -1,0 +1,44 @@
+{
+  "name": "abderrahim-portfolio",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "icons": "node scripts/icons.mjs",
+    "predev": "node scripts/icons.mjs",
+    "prebuild": "node scripts/icons.mjs",
+    "precheck": "node scripts/icons.mjs",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "wrangler dev",
+    "check": "astro check",
+    "test": "node scripts/test.mjs",
+    "lighthouse": "node scripts/lighthouse.mjs",
+    "format": "prettier -w . --cache",
+    "verify": "pnpm check && pnpm test && pnpm build && pnpm lighthouse"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "^14.4.9",
+    "@astrojs/mdx": "^8.1.6",
+    "@astrojs/sitemap": "^3.7.6",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@fontsource/press-start-2p": "^5.3.0",
+    "astro": "^7.4.13"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@resvg/resvg-js": "^2.6.2",
+    "chrome-launcher": "1.2.3",
+    "lighthouse": "^13.6.0",
+    "prettier": "^3.10.1",
+    "prettier-plugin-astro": "^1.1.2",
+    "typescript": "~6.0.3",
+    "wrangler": "^4.168.0"
+  }
+}

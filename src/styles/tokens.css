@@ -1,0 +1,130 @@
+/*
+ * Design tokens: the ONLY place colours, fonts and sizes are defined.
+ *
+ * Layer 1 (--c-*):   the raw 16-bit palette (Sweetie-16 family, tuned for contrast).
+ * Layer 2 (semantic): what components use. Each is `light-dark(<light>, <dark>)`, so it follows
+ *                     `color-scheme`: the system setting by default, or the toggle's choice via
+ *                     [data-theme] on <html>. Works without JS.
+ *
+ * Every text/background pair is checked against WCAG AA by src/styles/contrast.test.ts.
+ * Change a value here, run `pnpm test`, and it will tell you if a pair stops passing.
+ */
+@layer tokens {
+  :root {
+    /* ---- Layer 1: palette ---- */
+    --c-night: #0e0f1f;
+    --c-navy: #29366f;
+    --c-outline: #0b0b1a;
+    --c-frost: #e8ecf4;
+    --c-white: #ffffff;
+    --c-panel-1: #4565cf;
+    --c-panel-2: #2b3ea6;
+    --c-panel-3: #151d63;
+    --c-gold: #ffcd75;
+    --c-gold-pale: #ffeec8;
+    --c-cyan: #73eff7;
+    --c-cyan-pale: #c8fbfd;
+    --c-red: #b13e53;
+    --c-red-tint: #f2849a;
+    --c-red-deep: #9c2f45;
+    --c-green: #38b764;
+    --c-green-deep: #16643a;
+    --c-slate: #4b5384;
+    --c-mist: #aab3d1;
+    --c-ice: #f4f6fb;
+    --c-blue-deep: #1c4fa0;
+    --c-paper: #faf5ea;
+    --c-parchment-1: #f6eedd;
+    --c-parchment: #f0e6d2;
+    --c-parchment-3: #e4d5b5;
+    --c-parchment-code: #efe4cc;
+    --c-rule-dark: #7d8bc6;
+
+    /* Sunset sky bands (decorative, never behind text) */
+    --c-sky-1: #0b0b1f;
+    --c-sky-2: #1f2550;
+    --c-sky-3: #5d275d;
+    --c-sky-4: #c9475a;
+    --c-sky-5: #ef7d57;
+
+    /* ---- Layer 2: semantic (light, dark) ---- */
+    color-scheme: dark light;
+
+    --bg: light-dark(var(--c-paper), var(--c-night));
+    --surface: light-dark(var(--c-parchment), var(--c-navy));
+    --text: light-dark(var(--c-navy), var(--c-frost));
+    --text-muted: light-dark(var(--c-slate), var(--c-mist));
+    --heading: light-dark(var(--c-red-deep), var(--c-gold));
+    --link: light-dark(var(--c-blue-deep), var(--c-cyan));
+    --success: light-dark(var(--c-green-deep), var(--c-green));
+    --danger: light-dark(var(--c-red-deep), var(--c-red-tint));
+    --rule: light-dark(var(--c-slate), var(--c-rule-dark));
+    --marker: light-dark(var(--c-navy), var(--c-white));
+    --outline: var(--c-outline);
+    /* hard offset shadow on buttons and chips: decorative, must merely be visible on --bg */
+    --shadow-hard: light-dark(var(--c-navy), var(--c-slate));
+
+    /* Panels: blue 16-bit gradient in dark mode, parchment in light mode */
+    --panel-1: light-dark(var(--c-parchment-1), var(--c-panel-1));
+    --panel-2: light-dark(var(--c-parchment), var(--c-panel-2));
+    --panel-3: light-dark(var(--c-parchment-3), var(--c-panel-3));
+    --panel-border: light-dark(var(--c-navy), var(--c-frost));
+    --panel-text: light-dark(var(--c-navy), var(--c-white));
+    --panel-muted: light-dark(var(--c-slate), var(--c-ice));
+    --panel-heading: light-dark(var(--c-red-deep), var(--c-gold-pale));
+    --panel-link: light-dark(var(--c-blue-deep), var(--c-cyan-pale));
+    --panel-text-shadow: light-dark(transparent, var(--c-outline));
+    --panel-marker: light-dark(var(--c-navy), var(--c-white));
+
+    --code-bg: light-dark(var(--c-parchment-code), var(--c-panel-3));
+    --code-text: light-dark(var(--c-navy), var(--c-frost));
+
+    /* Fixed-colour fills (identical in both themes; the text on them is fixed too) */
+    --fill-gold: var(--c-gold);
+    --fill-cyan: var(--c-cyan);
+    --fill-green: var(--c-green);
+    --fill-red: var(--c-red);
+    --fill-navy: var(--c-navy);
+    --fill-slate: var(--c-slate);
+    --on-light-fill: var(--c-outline);
+    --on-dark-fill: var(--c-white);
+
+    /* ---- Type ---- */
+    --font-display: "Press Start 2P", ui-monospace, monospace;
+    --font-body:
+      "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+      sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --text-body: 1.125rem; /* 18px */
+    --leading-body: 1.7;
+    --measure: 70ch;
+    /* Press Start 2P is wide: keep it small and give it air. */
+    --h1: clamp(1.125rem, 0.9rem + 1vw, 1.5rem);
+    --h2: clamp(0.9375rem, 0.85rem + 0.5vw, 1.125rem);
+    --h3: 0.8125rem;
+    --leading-display: 1.6;
+
+    /* ---- Space, shape, motion ---- */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+    --space-7: 3rem;
+    --space-8: 4rem;
+    --radius: 6px;
+    --pixel: 4px; /* the hard offset shadow on buttons */
+    --page-max: 72rem;
+    --gutter: clamp(1rem, 4vw, 2rem);
+    --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --dur: 180ms;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+}

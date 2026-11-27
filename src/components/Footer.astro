@@ -1,0 +1,113 @@
+---
+import { site } from "@/config/site.ts";
+import { type Locale, localePath, useT } from "@/i18n/index.ts";
+import type { IconName } from "@/icons/generated.ts";
+import PixelIcon from "./PixelIcon.astro";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = useT(locale);
+const year = new Date().getFullYear();
+
+const s = site.socials;
+const socials: { href: string; icon: IconName; label: string; external: boolean }[] = [
+  ...(s.email
+    ? [
+        {
+          href: `mailto:${s.email}`,
+          icon: "mail" as const,
+          label: t("social.email"),
+          external: false,
+        },
+      ]
+    : []),
+  ...(s.github
+    ? [{ href: s.github, icon: "github" as const, label: t("social.github"), external: true }]
+    : []),
+  ...(s.linkedin
+    ? [{ href: s.linkedin, icon: "linkedin" as const, label: t("social.linkedin"), external: true }]
+    : []),
+];
+---
+
+<footer class="site-footer">
+  <div class="container grid">
+    <div class="who">
+      <p>{t("footer.copyright", { year, name: site.name })}</p>
+      <p class="small">{t("footer.licence")}</p>
+    </div>
+
+    {socials.length > 0 && (
+      <nav aria-label={t("footer.social")}>
+        <ul role="list" class="cluster icons">
+          {socials.map((x) => (
+            <li>
+              <a
+                href={x.href}
+                target={x.external ? "_blank" : undefined}
+                rel={x.external ? "me noopener noreferrer" : "me"}
+              >
+                <PixelIcon name={x.icon} size={24} label={x.label} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
+
+    <nav aria-label={t("footer.legal")}>
+      <ul role="list" class="cluster">
+        <li>
+          <a class="marker" href={localePath(locale, "/privacy/")}>
+            {t("footer.privacy")}
+          </a>
+        </li>
+        <li>
+          <a class="marker" href={localePath(locale, "/terms/")}>
+            {t("footer.terms")}
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-block-start: var(--space-8);
+    padding-block: var(--space-6);
+    border-block-start: 2px solid var(--rule);
+    color: var(--text-muted);
+    font-size: 0.9375rem;
+  }
+  .grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+  }
+  .small {
+    font-size: 0.875rem;
+  }
+  a {
+    color: inherit;
+  }
+  .marker {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+  }
+  .icons a {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    color: var(--text);
+  }
+  .icons a:hover {
+    color: var(--link);
+  }
+</style>

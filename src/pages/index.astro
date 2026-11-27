@@ -1,0 +1,47 @@
+---
+/** Placeholder home for Stage 1. Stage 2 replaces it with the sunset hero, avatar and sections. */
+import Panel from "@/components/Panel.astro";
+import PixelButton from "@/components/PixelButton.astro";
+import { site } from "@/config/site.ts";
+import { localePath, useT } from "@/i18n/index.ts";
+import Base from "@/layouts/Base.astro";
+
+const locale = "en";
+const t = useT(locale);
+---
+
+<Base description={t("site.tagline")} locale={locale}>
+  <section class="container hero">
+    <Panel padding="lg" as="div">
+      <h1>{site.name}</h1>
+      <p class="role">{t("site.tagline")}</p>
+      <p class="pitch muted">{t("home.pitch")}</p>
+      <div class="cluster actions">
+        <PixelButton href={localePath(locale, "/projects/")} iconEnd="arrow">
+          {t("nav.projects")}
+        </PixelButton>
+        <PixelButton href={localePath(locale, "/blog/")} variant="secondary">
+          {t("nav.blog")}
+        </PixelButton>
+      </div>
+    </Panel>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    padding-block: var(--space-7);
+  }
+  .role {
+    margin-block-start: var(--space-3);
+    font-weight: 600;
+  }
+  .pitch {
+    margin-block-start: var(--space-2);
+    max-inline-size: 60ch;
+  }
+  .actions {
+    margin-block-start: var(--space-5);
+    --cluster-gap: var(--space-4);
+  }
+</style>

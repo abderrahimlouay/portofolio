@@ -1,0 +1,58 @@
+---
+/** The nav links with the ▶ pointer marker (also their keyboard focus indicator). */
+import { isCurrent, navItems } from "@/config/nav.ts";
+import { type Locale, localePath, useT } from "@/i18n/index.ts";
+
+interface Props {
+  locale: Locale;
+  layout?: "row" | "column";
+}
+const { locale, layout = "row" } = Astro.props;
+const t = useT(locale);
+const pathname = Astro.url.pathname;
+---
+
+<ul role="list" class:list={["nav-list", layout]}>
+  {navItems.map((item) => {
+    const href = localePath(locale, item.path);
+    const current = isCurrent(href, pathname);
+    return (
+      <li>
+        <a class="marker" href={href} aria-current={current ? "page" : undefined}>
+          {t(item.key)}
+        </a>
+      </li>
+    );
+  })}
+</ul>
+
+<style>
+  .nav-list {
+    display: flex;
+    gap: var(--space-2) var(--space-4);
+  }
+  .nav-list.column {
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    padding-inline-end: var(--space-1);
+    color: inherit;
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+  .column a {
+    font-size: 1rem;
+  }
+  a[aria-current="page"] {
+    color: var(--heading);
+  }
+  a[aria-current="page"]:not(:focus-visible) {
+    text-decoration: underline 2px;
+    text-underline-offset: 0.45em;
+  }
+</style>
