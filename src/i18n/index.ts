@@ -27,6 +27,37 @@ export function useT(locale: Locale) {
   };
 }
 
+/** Keys that have plural forms: "count.projects" for "count.projects.one" / ".other" / … */
+export type PluralBase = UiKey extends infer K
+  ? K extends `${infer B}.other`
+    ? B
+    : never
+  : never;
+
+/**
+ * Plural-aware translator: tn("count.projects", 7) → "7 projects". Picks the CLDR category from
+ * Intl.PluralRules (one/two/few/many/other; Arabic uses all of them) and falls back to "other".
+ * Numbers use Western digits in every locale.
+ */
+export function useTn(locale: Locale) {
+  const dict = dictionaries[locale] as Record<string, string>;
+  const rules = new Intl.PluralRules(intlLocale[locale]);
+  const nf = new Intl.NumberFormat(intlLocale[locale], { numberingSystem: "latn" });
+  return (base: PluralBase, count: number): string => {
+    const text = dict[`${base}.${rules.select(count)}`] ?? dict[`${base}.other`] ?? base;
+    return text.replace("{count}", nf.format(count));
+  };
+}
+
+/** Dates in the page language, always with Western digits. */
+export function formatDate(locale: Locale, date: Date, style: "long" | "medium" = "medium"): string {
+  return new Intl.DateTimeFormat(intlLocale[locale], {
+    dateStyle: style,
+    numberingSystem: "latn",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 /** Prefix an absolute site path with the locale segment (none for the default locale). */
 export function localePath(locale: Locale, path: string): string {
   const clean = path.startsWith("/") ? path : `/${path}`;

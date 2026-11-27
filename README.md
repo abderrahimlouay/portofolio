@@ -30,9 +30,29 @@ All colours live in `src/styles/tokens.css`: raw palette first, then semantic to
 `light-dark(<light>, <dark>)`. Edit a value and run `pnpm test`: `src/styles/contrast.test.ts`
 re-checks every text/background pair against WCAG AA in both themes.
 
+## Edit the avatar
+
+The portrait is a 64×64 text grid: `avatar/grid-neutral.txt`, one character per pixel, colours in
+`avatar/palette.json` (`.` is transparent). Expressions are **overlays** of the same size where `.`
+keeps the neutral pixel, so editing the neutral face updates every expression:
+
+| File                          | Used for                          |
+| :---------------------------- | :-------------------------------- |
+| `avatar/overlay-smile.txt`    | contact page                      |
+| `avatar/overlay-puzzled.txt`  | 404 page                          |
+| `avatar/overlay-blink.txt`    | the blink every few seconds       |
+
+`pnpm gen` (also run before dev, build and check) regenerates the inline SVG data, PNGs at 1×/4×/8×
+(`public/avatar/`), the favicons, the apple-touch icon and the default social image
+(`public/og/default.png`). Generated files are git-ignored.
+
+## Drafts
+
+Content with `draft: true` is hidden everywhere. Preview it locally with `SHOW_DRAFTS=1 pnpm dev`.
+
 ## Edit the pixel icons
 
-Each icon is a 16×16 text grid in `icons/<name>.txt` (`#` = ink, `.` = empty). `pnpm icons`
+Each icon is a 16×16 text grid in `icons/<name>.txt` (`#` = ink, `.` = empty). `pnpm gen`
 (also run before dev, build and check) turns them into `src/icons/generated.ts`.
 Use one with `<PixelIcon name="home" />`.
 

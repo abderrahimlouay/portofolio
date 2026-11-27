@@ -1,0 +1,53 @@
+---
+/** Plain facts, no stats: "7 projects · 3 articles · Based in Algeria". */
+import { type Locale, useT, useTn } from "@/i18n/index.ts";
+import PixelIcon from "./PixelIcon.astro";
+
+interface Props {
+  locale: Locale;
+  projects: number;
+  articles: number;
+}
+const { locale, projects, articles } = Astro.props;
+const t = useT(locale);
+const tn = useTn(locale);
+const facts = [
+  { icon: "folder" as const, text: tn("count.projects", projects) },
+  // hidden until at least one article is published
+  ...(articles > 0 ? [{ icon: "page" as const, text: tn("count.articles", articles) }] : []),
+  { icon: "globe" as const, text: t("home.basedIn") },
+];
+---
+
+<section class="facts" aria-label={t("home.facts")}>
+  <ul role="list" class="container cluster">
+    {
+      facts.map((f) => (
+        <li>
+          <PixelIcon name={f.icon} size={20} />
+          {f.text}
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  .facts {
+    background: var(--surface);
+    border-block-end: 2px solid var(--rule);
+  }
+  ul {
+    --cluster-gap: var(--space-3) var(--space-6);
+    padding-block: var(--space-4);
+    font-weight: 600;
+  }
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  li :global(svg) {
+    color: var(--heading);
+  }
+</style>

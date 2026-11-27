@@ -1,0 +1,128 @@
+---
+/**
+ * Project card: cover (screenshot or generated pixel cover), title, one-line summary,
+ * Featured / status / New badges and the first few tech chips. The title link covers the card.
+ */
+import { Image } from "astro:assets";
+import { type Locale, useT } from "@/i18n/index.ts";
+import { type Project, projectHref, slugOf } from "@/lib/content.ts";
+import Badge from "./Badge.astro";
+import NewBadge from "./NewBadge.astro";
+import Panel from "./Panel.astro";
+import PixelCover from "./PixelCover.astro";
+import StatusBadge from "./StatusBadge.astro";
+import TagChip from "./TagChip.astro";
+
+interface Props {
+  project: Project;
+  locale: Locale;
+  headingLevel?: 2 | 3;
+  maxTech?: number;
+}
+const { project, locale, headingLevel = 3, maxTech = 4 } = Astro.props;
+const t = useT(locale);
+const { data } = project;
+const href = projectHref(locale, project);
+const H = `h${headingLevel}` as "h2" | "h3";
+const extra = data.tech.length - maxTech;
+---
+
+<Panel as="article" padding="none" class="project-card reveal">
+  <div class="cover">
+    {
+      data.cover ? (
+        <Image src={data.cover} alt="" widths={[400, 800]} sizes="(min-width: 64rem) 22rem, 100vw" />
+      ) : (
+        <PixelCover seed={slugOf(project)} icon={data.icon} />
+      )
+    }
+  </div>
+  <div class="body">
+    <div class="badges cluster">
+      {data.featured && <Badge tone="red">{t("badge.featured")}</Badge>}
+      <StatusBadge status={data.status} locale={locale} />
+      <NewBadge date={data.date} locale={locale} />
+    </div>
+    <H class="title"><a href={href}>{data.title}</a></H>
+    <p class="summary">{data.summary}</p>
+    <ul role="list" class="tech cluster">
+      {data.tech.slice(0, maxTech).map((x) => <li><TagChip>{x}</TagChip></li>)}
+      {extra > 0 && <li class="more">+{extra}</li>}
+    </ul>
+  </div>
+</Panel>
+
+<style>
+  :global(.project-card) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: translate var(--dur) var(--ease);
+  }
+  :global(.project-card):has(.title a:hover) {
+    translate: 0 -3px;
+  }
+  .cover {
+    border-block-end: 2px solid var(--panel-border);
+    background: var(--c-night);
+  }
+  .cover :global(img) {
+    inline-size: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    flex: 1;
+    padding: var(--space-4) var(--space-5) var(--space-5);
+  }
+  .badges {
+    --cluster-gap: var(--space-2);
+  }
+  .title {
+    font-size: 0.875rem;
+  }
+  .title a {
+    color: inherit;
+    text-decoration: none;
+  }
+  /* stretch the title link over the whole card */
+  .title a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .title a:hover,
+  .title a:focus-visible {
+    text-decoration: underline 2px;
+    text-underline-offset: 0.35em;
+  }
+  .title a:focus-visible {
+    outline: none;
+  }
+  :global(.project-card):has(.title a:focus-visible) {
+    outline: 3px solid var(--marker);
+    outline-offset: 4px;
+  }
+  .summary {
+    color: var(--panel-muted);
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  .tech {
+    margin-block-start: auto;
+    --cluster-gap: var(--space-2);
+  }
+  .more {
+    color: var(--panel-muted);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.project-card) {
+      transition: none;
+    }
+  }
+</style>

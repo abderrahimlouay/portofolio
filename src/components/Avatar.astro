@@ -1,0 +1,89 @@
+---
+/**
+ * The pixel portrait, drawn inline from the generated grid (see avatar/ and scripts/avatar.mjs).
+ * The neutral face blinks every few seconds; the blink is off under reduced motion.
+ * `framed` adds the portrait frame used on the home and about pages.
+ */
+import { avatarLayers, avatarSize, blinkLayers, type Expression } from "@/avatar/generated.ts";
+
+interface Props {
+  expression?: Expression;
+  /** rendered size in CSS px; multiples of 64 keep pixels perfectly square */
+  size?: number;
+  /** accessible description; omit when the portrait is purely decorative */
+  alt?: string;
+  framed?: boolean;
+  blink?: boolean;
+  class?: string;
+}
+const { expression = "neutral", size = 192, alt, framed = false, blink = true, class: cls } =
+  Astro.props;
+const layers = avatarLayers[expression];
+const withBlink = blink && expression === "neutral";
+---
+
+<div class:list={["avatar", { framed }, cls]} style={`--size: ${size}px`}>
+  <svg
+    viewBox={`0 0 ${avatarSize} ${avatarSize}`}
+    width={size}
+    height={size}
+    shape-rendering="crispEdges"
+    role={alt ? "img" : undefined}
+    aria-label={alt}
+    aria-hidden={alt ? undefined : "true"}
+  >
+    {layers.map(([fill, d]) => <path fill={fill} d={d} />)}
+    {
+      withBlink && (
+        <g class="blink">
+          {blinkLayers.map(([fill, d]) => (
+            <path fill={fill} d={d} />
+          ))}
+        </g>
+      )
+    }
+  </svg>
+</div>
+
+<style>
+  .avatar {
+    inline-size: var(--size);
+    flex: none;
+  }
+  .avatar svg {
+    inline-size: 100%;
+    block-size: auto;
+  }
+  .framed {
+    inline-size: calc(var(--size) + 28px);
+    padding: 10px;
+    background: var(--c-sky-2);
+    border: 4px solid var(--c-frost);
+    border-radius: var(--radius);
+    box-shadow:
+      0 0 0 2px var(--outline),
+      inset 0 0 0 2px var(--outline);
+  }
+  .blink {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .blink {
+      animation: blink 5.5s steps(1, end) infinite;
+    }
+  }
+  @keyframes blink {
+    0%,
+    94% {
+      opacity: 0;
+    }
+    95%,
+    97% {
+      opacity: 1;
+    }
+    98%,
+    100% {
+      opacity: 0;
+    }
+  }
+</style>

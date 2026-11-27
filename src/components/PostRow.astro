@@ -1,0 +1,78 @@
+---
+/** One line of an article list: date, title, description, tags, reading time, "New". */
+import { formatDate, type Locale, useTn } from "@/i18n/index.ts";
+import { minutesOf, type Post, postHref } from "@/lib/content.ts";
+import NewBadge from "./NewBadge.astro";
+
+interface Props {
+  post: Post;
+  locale: Locale;
+  headingLevel?: 2 | 3;
+}
+const { post, locale, headingLevel = 3 } = Astro.props;
+const tn = useTn(locale);
+const { data } = post;
+const H = `h${headingLevel}` as "h2" | "h3";
+---
+
+<article class="post-row">
+  <p class="meta">
+    <time datetime={data.date.toISOString()}>{formatDate(locale, data.date)}</time>
+    <span aria-hidden="true">·</span>
+    <span>{data.category}</span>
+    <span aria-hidden="true">·</span>
+    <span>{tn("count.minutes", minutesOf(post))}</span>
+    <NewBadge date={data.date} locale={locale} />
+  </p>
+  <H class="title"><a class="marker" href={postHref(locale, post)}>{data.title}</a></H>
+  <p class="desc">{data.description}</p>
+  {
+    data.tags.length > 0 && (
+      <ul role="list" class="tags cluster">
+        {data.tags.map((tag) => (
+          <li>#{tag}</li>
+        ))}
+      </ul>
+    )
+  }
+</article>
+
+<style>
+  .post-row {
+    padding-block: var(--space-5);
+    border-block-end: 2px dashed var(--rule);
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-muted);
+    font-size: 0.9375rem;
+  }
+  .title {
+    margin-block: var(--space-2);
+    font-family: var(--font-body);
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .title a {
+    color: var(--text);
+    margin-inline-start: -1.25em;
+  }
+  .title a:hover {
+    color: var(--link);
+  }
+  .desc {
+    color: var(--text-muted);
+    max-inline-size: var(--measure);
+  }
+  .tags {
+    margin-block-start: var(--space-2);
+    --cluster-gap: var(--space-3);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+  }
+</style>

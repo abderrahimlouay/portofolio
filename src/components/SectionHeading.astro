@@ -1,0 +1,45 @@
+---
+/** A section title with an optional "see all" link on the inline-end side. */
+import PixelIcon from "./PixelIcon.astro";
+
+interface Props {
+  id: string;
+  title: string;
+  linkHref?: string;
+  linkLabel?: string;
+}
+const { id, title, linkHref, linkLabel } = Astro.props;
+---
+
+<div class="section-heading">
+  <h2 id={id}>{title}</h2>
+  {
+    linkHref && linkLabel && (
+      <a class="see-all marker" href={linkHref}>
+        {linkLabel}
+        <PixelIcon name="arrow" class="flip-rtl" />
+      </a>
+    )
+  }
+</div>
+
+<style>
+  .section-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-block-end: var(--space-5);
+  }
+  .see-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    min-block-size: 44px;
+    font-size: 1rem;
+  }
+  :global([dir="rtl"]) .see-all :global(.flip-rtl) {
+    scale: -1 1;
+  }
+</style>

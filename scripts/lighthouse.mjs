@@ -98,7 +98,7 @@ for (const scheme of ["light", "dark"]) {
       }
     }
   } finally {
-    await chrome.kill();
+    chrome.kill();
   }
 }
 server.close();

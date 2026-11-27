@@ -7,11 +7,14 @@ export const site = {
   nameAr: "عبد الرحيم",
   logo: "ABDERRAHIM",
   cv: "/cv.pdf",
+  /** Proper nouns, shown as-is in every language. */
+  affiliations: ["USTHB", "Institut Pasteur d'Algérie"],
   socials: {
     email: "", // e.g. "you@example.com"
-    github: "", // e.g. "https://github.com/you"
+    github: "https://github.com/abderrahimlouay",
     linkedin: "", // e.g. "https://www.linkedin.com/in/you/"
   },
   /** Days a post or project shows the "New" badge. */
   newForDays: 14,
 } as const;
+

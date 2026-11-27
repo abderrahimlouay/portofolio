@@ -1,7 +1,7 @@
 // icons/*.txt (16×16, "#" = ink, "." = empty) → src/icons/generated.ts
 // Run automatically before dev/build/check. Icons render in `currentColor`.
 import { readdirSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { gridToPaths, parseGrid } from "./pixelgrid.mjs";
+import { gridToPaths, parseGrid } from "./lib/pixelgrid.mjs";
 
 const dir = new URL("../icons/", import.meta.url);
 const out = new URL("../src/icons/generated.ts", import.meta.url);

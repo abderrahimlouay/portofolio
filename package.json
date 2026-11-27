@@ -9,10 +9,10 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "icons": "node scripts/icons.mjs",
-    "predev": "node scripts/icons.mjs",
-    "prebuild": "node scripts/icons.mjs",
-    "precheck": "node scripts/icons.mjs",
+    "gen": "node scripts/icons.mjs && node scripts/avatar.mjs",
+    "predev": "pnpm -s gen",
+    "prebuild": "pnpm -s gen",
+    "precheck": "pnpm -s gen",
     "dev": "astro dev",
     "build": "astro build",
     "preview": "wrangler dev",

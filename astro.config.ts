@@ -16,6 +16,9 @@ export default defineConfig({
   adapter: cloudflare({
     // Optimise images with sharp at build time only; nothing image-related runs in the Worker.
     imageService: "compile",
+    // Prerender static pages in Node, not workerd: the build reads files (CV, fonts) and runs
+    // native tools (sharp, resvg). Only on-demand routes run in the Worker.
+    prerenderEnvironment: "node",
   }),
   integrations: [
     mdx(),

@@ -1,0 +1,38 @@
+---
+/**
+ * Placeholder cover for a project without screenshots: a 48×27 pixel pattern seeded from the
+ * slug (so it never changes between builds) with the project's icon in the middle.
+ */
+import { type IconName, icons } from "@/icons/generated.ts";
+import { coverPattern } from "@/lib/cover.ts";
+
+interface Props {
+  seed: string;
+  icon?: string;
+}
+const { seed, icon = "folder" } = Astro.props;
+const iconPath = icons[(icon in icons ? icon : "folder") as IconName];
+const { layers } = coverPattern(seed);
+---
+
+<svg
+  class="cover"
+  viewBox="0 0 48 27"
+  preserveAspectRatio="xMidYMid slice"
+  shape-rendering="crispEdges"
+  aria-hidden="true"
+>
+  {layers.map(([fill, d]) => <path fill={fill} d={d} />)}
+  <rect x="14" y="3.5" width="20" height="20" fill="#0b0b1a" opacity="0.55"></rect>
+  <path transform="translate(17 6.5)" fill="#0b0b1a" d={iconPath}></path>
+  <path transform="translate(16 5.5)" fill="#ffeec8" d={iconPath}></path>
+</svg>
+
+<style>
+  .cover {
+    display: block;
+    inline-size: 100%;
+    aspect-ratio: 16 / 9;
+    block-size: auto;
+  }
+</style>

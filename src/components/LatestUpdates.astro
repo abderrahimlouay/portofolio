@@ -1,0 +1,74 @@
+---
+/** The newest posts and projects, mixed, so returning visitors see what changed. */
+import { formatDate, type Locale, useT } from "@/i18n/index.ts";
+import type { UpdateItem } from "@/lib/updates.ts";
+import Badge from "./Badge.astro";
+import NewBadge from "./NewBadge.astro";
+
+interface Props {
+  items: UpdateItem[];
+  locale: Locale;
+}
+const { items, locale } = Astro.props;
+const t = useT(locale);
+---
+
+<ol role="list" class="updates">
+  {
+    items.map((item) => (
+      <li class="update">
+        <div class="meta">
+          <Badge tone={item.kind === "project" ? "navy" : "gold"}>{t(`kind.${item.kind}`)}</Badge>
+          <time datetime={item.date.toISOString()}>{formatDate(locale, item.date)}</time>
+          <NewBadge date={item.date} locale={locale} />
+        </div>
+        <h3 class="title">
+          <a class="marker" href={item.href}>
+            {item.title}
+          </a>
+        </h3>
+        <p class="summary">{item.summary}</p>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .updates {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .update {
+    padding: var(--space-4) var(--space-5);
+    background: var(--surface);
+    border: 2px solid var(--rule);
+    border-inline-start: 6px solid var(--heading);
+    border-radius: 3px;
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--text-muted);
+    font-size: 0.9375rem;
+  }
+  .title {
+    margin-block: var(--space-2) var(--space-1);
+    font-family: var(--font-body);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .title a {
+    color: var(--text);
+    margin-inline-start: -1.25em;
+  }
+  .title a:hover {
+    color: var(--link);
+  }
+  .summary {
+    color: var(--text-muted);
+    font-size: 1rem;
+  }
+</style>

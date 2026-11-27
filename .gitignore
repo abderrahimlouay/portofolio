@@ -9,3 +9,12 @@ dist/
 .lighthouse/
 .prettiercache
 .DS_Store
+# generated from icons/ and avatar/ by `pnpm gen` (runs before dev, build and check)
+src/icons/generated.ts
+src/avatar/generated.ts
+public/avatar/
+public/og/
+public/favicon.svg
+public/favicon-16.png
+public/favicon-32.png
+public/apple-touch-icon.png

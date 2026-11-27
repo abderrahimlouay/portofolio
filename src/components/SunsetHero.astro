@@ -1,0 +1,116 @@
+---
+/**
+ * Decorative pixel sunset behind the hero: stepped sky bands, a few twinkling stars and two
+ * mountain ridges that drift at different speeds as the page scrolls (CSS scroll-driven
+ * animation, no JS). Purely visual: aria-hidden, no interaction. All motion stops under
+ * prefers-reduced-motion. The parallax drift mirrors in RTL.
+ */
+import { mountainColors, ridge, ridgePath, skyBands, stars } from "@/lib/scene.ts";
+
+const W = 1200;
+const H = 240;
+const cell = 12;
+const far = ridgePath(ridge(11, W / cell, 6, 15), cell, H);
+const near = ridgePath(ridge(29, W / cell, 2, 8), cell, H);
+const starList = stars(3, 16);
+const bands = skyBands
+  .map((c, i, a) => `${c} ${(i / a.length) * 100}% ${((i + 1) / a.length) * 100}%`)
+  .join(", ");
+---
+
+<section class="sunset" style={`--sky: linear-gradient(to bottom, ${bands})`}>
+  <div class="scene" aria-hidden="true">
+    {
+      starList.map((s) => (
+        <span
+          class="star"
+          style={`inset-inline-start: ${s.x * 100}%; inset-block-start: ${s.y * 70}%; --d: ${s.delay}`}
+        />
+      ))
+    }
+    <svg class="ridge far" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice">
+      <path fill={mountainColors.far} d={far}></path>
+    </svg>
+    <svg class="ridge near" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice">
+      <path fill={mountainColors.near} d={near}></path>
+    </svg>
+  </div>
+  <div class="container content"><slot /></div>
+</section>
+
+<style>
+  .sunset {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--sky);
+    border-block-end: 4px solid var(--c-outline);
+    --drift: 1;
+  }
+  :global([dir="rtl"]) .sunset {
+    --drift: -1;
+  }
+  .scene {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .star {
+    position: absolute;
+    inline-size: 4px;
+    block-size: 4px;
+    background: var(--c-gold-pale);
+  }
+  .ridge {
+    position: absolute;
+    inset-inline: -40px;
+    inset-block-end: 0;
+    inline-size: calc(100% + 80px);
+    block-size: clamp(120px, 26vw, 240px);
+  }
+  .far {
+    inset-block-end: 12px;
+  }
+  .content {
+    position: relative;
+    padding-block: clamp(2.5rem, 7vw, 5rem) clamp(4rem, 10vw, 7rem);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .star {
+      animation: twinkle 3.2s steps(2, jump-none) infinite;
+      animation-delay: calc(var(--d) * -0.8s);
+    }
+    @supports (animation-timeline: scroll()) {
+      .far,
+      .near {
+        animation: drift linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 80vh;
+      }
+      .far {
+        --dx: 12px;
+        --dy: 24px;
+      }
+      .near {
+        --dx: 28px;
+        --dy: 10px;
+      }
+    }
+  }
+  @keyframes twinkle {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
+  @keyframes drift {
+    to {
+      translate: calc(var(--dx) * var(--drift) * -1) var(--dy);
+    }
+  }
+</style>

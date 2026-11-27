@@ -1,47 +1,160 @@
 ---
-/** Placeholder home for Stage 1. Stage 2 replaces it with the sunset hero, avatar and sections. */
+import Avatar from "@/components/Avatar.astro";
+import FactsStrip from "@/components/FactsStrip.astro";
+import LatestUpdates from "@/components/LatestUpdates.astro";
 import Panel from "@/components/Panel.astro";
 import PixelButton from "@/components/PixelButton.astro";
+import PostRow from "@/components/PostRow.astro";
+import ProjectCard from "@/components/ProjectCard.astro";
+import SectionHeading from "@/components/SectionHeading.astro";
+import SunsetHero from "@/components/SunsetHero.astro";
 import { site } from "@/config/site.ts";
+import { hasCv } from "@/lib/files.ts";
 import { localePath, useT } from "@/i18n/index.ts";
 import Base from "@/layouts/Base.astro";
+import { getPosts, getProjects, toUpdates } from "@/lib/content.ts";
+import { latestUpdates } from "@/lib/updates.ts";
 
 const locale = "en";
 const t = useT(locale);
+const projects = await getProjects(locale);
+const posts = await getPosts(locale);
+const featured = projects.filter((p) => p.data.featured).slice(0, 3);
+const updates = toUpdates(locale, projects, posts);
+const latest = latestUpdates(updates.projects, updates.posts, 3);
 ---
 
 <Base description={t("site.tagline")} locale={locale}>
-  <section class="container hero">
-    <Panel padding="lg" as="div">
-      <h1>{site.name}</h1>
-      <p class="role">{t("site.tagline")}</p>
-      <p class="pitch muted">{t("home.pitch")}</p>
-      <div class="cluster actions">
-        <PixelButton href={localePath(locale, "/projects/")} iconEnd="arrow">
-          {t("nav.projects")}
-        </PixelButton>
-        <PixelButton href={localePath(locale, "/blog/")} variant="secondary">
-          {t("nav.blog")}
-        </PixelButton>
+  <SunsetHero>
+    <Panel padding="lg" class="hero">
+      <Avatar size={192} framed alt={t("home.portraitAlt")} class="portrait" />
+      <div class="intro">
+        <h1>{site.name}</h1>
+        <p class="role">{t("site.tagline")}</p>
+        <p class="pitch">{t("home.pitch")}</p>
+        <div class="cluster actions">
+          <PixelButton href={localePath(locale, "/projects/")} iconEnd="arrow">
+            {t("home.viewProjects")}
+          </PixelButton>
+          <PixelButton href={localePath(locale, "/blog/")} variant="secondary">
+            {t("home.readBlog")}
+          </PixelButton>
+          {
+            hasCv() && (
+              <PixelButton href={site.cv} variant="ghost" icon="download" download>
+                {t("home.downloadCv")}
+              </PixelButton>
+            )
+          }
+        </div>
       </div>
     </Panel>
-  </section>
+  </SunsetHero>
+
+  <FactsStrip locale={locale} projects={projects.length} articles={posts.length} />
+
+  <div class="container sections">
+    <section aria-labelledby="updates">
+      <SectionHeading id="updates" title={t("home.updates")} />
+      <LatestUpdates items={latest} locale={locale} />
+    </section>
+
+    <section aria-labelledby="featured">
+      <SectionHeading
+        id="featured"
+        title={t("home.featured")}
+        linkHref={localePath(locale, "/projects/")}
+        linkLabel={t("home.allProjects")}
+      />
+      <ul role="list" class="cards">
+        {
+          featured.map((project) => (
+            <li>
+              <ProjectCard project={project} locale={locale} />
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    {
+      posts.length > 0 && (
+        <section aria-labelledby="latest-posts">
+          <SectionHeading
+            id="latest-posts"
+            title={t("home.latestPosts")}
+            linkHref={localePath(locale, "/blog/")}
+            linkLabel={t("home.allPosts")}
+          />
+          <div class="posts">
+            {posts.slice(0, 3).map((post) => (
+              <PostRow post={post} locale={locale} />
+            ))}
+          </div>
+        </section>
+      )
+    }
+
+    <Panel as="section" padding="lg" class="cta reveal" aria-labelledby="cta">
+      <h2 id="cta">{t("home.ctaTitle")}</h2>
+      <p>{t("home.ctaText")}</p>
+      <PixelButton href={localePath(locale, "/contact/")} iconEnd="arrow">
+        {t("home.ctaButton")}
+      </PixelButton>
+    </Panel>
+  </div>
 </Base>
 
 <style>
   .hero {
-    padding-block: var(--space-7);
+    display: grid;
+    gap: var(--space-5) var(--space-6);
+    align-items: center;
+    max-inline-size: 58rem;
+  }
+  @media (min-width: 48rem) {
+    .hero {
+      grid-template-columns: auto 1fr;
+    }
+  }
+  .hero :global(.portrait) {
+    justify-self: center;
+  }
+  .intro > * + * {
+    margin-block-start: var(--space-3);
   }
   .role {
-    margin-block-start: var(--space-3);
     font-weight: 600;
+    font-size: 1.1875rem;
   }
   .pitch {
-    margin-block-start: var(--space-2);
-    max-inline-size: 60ch;
+    max-inline-size: 52ch;
+    color: var(--panel-muted);
   }
   .actions {
-    margin-block-start: var(--space-5);
-    --cluster-gap: var(--space-4);
+    margin-block-start: var(--space-5) !important;
+    --cluster-gap: var(--space-4) var(--space-5);
+  }
+  .sections {
+    display: grid;
+    gap: var(--space-8);
+    padding-block-start: var(--space-7);
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: var(--space-5);
+  }
+  .cards > li {
+    display: grid;
+  }
+  .cta {
+    text-align: center;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-4);
+  }
+  .cta p {
+    max-inline-size: 50ch;
   }
 </style>

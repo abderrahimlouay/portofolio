@@ -1,0 +1,49 @@
+---
+import Avatar from "@/components/Avatar.astro";
+import PixelButton from "@/components/PixelButton.astro";
+import { localePath, useT } from "@/i18n/index.ts";
+import Base from "@/layouts/Base.astro";
+
+const locale = "en";
+const t = useT(locale);
+---
+
+<Base title={t("notFound.title")} description={t("notFound.text")} locale={locale} noindex>
+  <section class="container not-found">
+    <Avatar expression="puzzled" size={192} framed alt={t("notFound.alt")} />
+    <div class="text">
+      <h1>{t("notFound.title")}</h1>
+      <p>{t("notFound.text")}</p>
+      <div class="cluster actions">
+        <PixelButton href={localePath(locale, "/")} icon="home">{t("nav.home")}</PixelButton>
+        <PixelButton href={localePath(locale, "/projects/")} variant="secondary" icon="folder">
+          {t("nav.projects")}
+        </PixelButton>
+        <PixelButton href={localePath(locale, "/blog/")} variant="secondary" icon="page">
+          {t("nav.blog")}
+        </PixelButton>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .not-found {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-6) var(--space-7);
+    padding-block: var(--space-8);
+  }
+  .text {
+    max-inline-size: 34rem;
+  }
+  .text > * + * {
+    margin-block-start: var(--space-4);
+  }
+  .actions {
+    --cluster-gap: var(--space-4);
+    margin-block-start: var(--space-5) !important;
+  }
+</style>
