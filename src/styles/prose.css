@@ -44,3 +44,64 @@
     margin-block: 2.5em;
   }
 }
+
+/* Code blocks: Shiki emits both themes as CSS variables; pick one with the colour scheme. */
+@layer components {
+  .prose pre {
+    position: relative;
+    padding: var(--space-4) var(--space-5);
+    overflow-x: auto;
+    background: var(--code-bg) !important;
+    border: 2px solid var(--rule);
+    border-radius: var(--radius);
+    box-shadow: var(--pixel) var(--pixel) 0 0 var(--shadow-hard);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    tab-size: 2;
+  }
+  .prose pre:focus-visible {
+    outline: 3px solid var(--marker);
+    outline-offset: 3px;
+  }
+  .prose pre code {
+    font-family: var(--font-mono);
+  }
+  .prose .astro-code,
+  .prose .astro-code span {
+    color: light-dark(var(--shiki-light), var(--shiki-dark));
+  }
+  .prose .code-block {
+    position: relative;
+  }
+  .prose .code-block pre {
+    padding-block-start: var(--space-7);
+  }
+  .prose .copy-code {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-end: var(--space-2);
+    z-index: 1;
+    min-block-size: 32px;
+    padding-inline: var(--space-3);
+    background: var(--surface);
+    color: var(--text);
+    border: 2px solid var(--rule);
+    border-radius: 3px;
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  .prose .copy-code:hover {
+    border-color: var(--marker);
+  }
+  .prose .copy-code:focus-visible {
+    outline: 3px solid var(--marker);
+    outline-offset: 2px;
+  }
+  .prose figure {
+    margin-block: 2em;
+  }
+  .prose .callout {
+    margin-block: 2em;
+  }
+}

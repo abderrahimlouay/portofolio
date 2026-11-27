@@ -1,0 +1,185 @@
+---
+/**
+ * Site search with Pagefind (index built after `astro build`, see package.json "postbuild").
+ * The ~1 KB script below loads Pagefind's own files only when someone searches. Articles and
+ * projects are indexed (pages marked data-pagefind-body).
+ */
+import PixelIcon from "@/components/PixelIcon.astro";
+import { intlLocale, pluralForms, useT } from "@/i18n/index.ts";
+import Base from "@/layouts/Base.astro";
+
+const locale = "en";
+const t = useT(locale);
+---
+
+<Base title={t("search.title")} description={t("search.intro")} locale={locale}>
+  <div class="container page">
+    <h1>{t("search.title")}</h1>
+    <p class="intro">{t("search.intro")}</p>
+    <form class="search" role="search" method="get" data-search>
+      <label for="q" class="visually-hidden">
+        {t("search.label")}
+      </label>
+      <input id="q" name="q" type="search" autocomplete="off" spellcheck="false" />
+      <button type="submit" class="go">
+        <PixelIcon name="search" />
+        <span>{t("search.button")}</span>
+      </button>
+    </form>
+    <noscript>
+      <p class="note">{t("search.noJs")}</p>
+    </noscript>
+    <p
+      class="status"
+      role="status"
+      data-status
+      data-forms={JSON.stringify(pluralForms(locale, "count.results"))}
+      data-none={t("search.none")}
+      data-error={t("search.error")}
+      data-locale={intlLocale[locale]}
+    ></p>
+    <ol role="list" class="results" data-results></ol>
+  </div>
+</Base>
+
+<script>
+  type Result = { url: string; excerpt: string; meta: { title?: string } };
+  type Pagefind = {
+    debouncedSearch: (
+      q: string,
+      opts?: object,
+      ms?: number,
+    ) => Promise<{
+      results: { data: () => Promise<Result> }[];
+    } | null>;
+  };
+
+  const form = document.querySelector<HTMLFormElement>("[data-search]")!;
+  const input = form.querySelector<HTMLInputElement>("input")!;
+  const status = document.querySelector<HTMLElement>("[data-status]")!;
+  const list = document.querySelector<HTMLOListElement>("[data-results]")!;
+  const forms = JSON.parse(status.dataset.forms ?? "{}") as Record<string, string>;
+  const rules = new Intl.PluralRules(status.dataset.locale);
+  let pagefind: Promise<Pagefind> | undefined;
+
+  const load = () => {
+    const path = "/pagefind/pagefind.js";
+    pagefind ??= import(/* @vite-ignore */ path) as Promise<Pagefind>;
+    return pagefind;
+  };
+
+  async function run(q: string) {
+    const url = new URL(location.href);
+    if (q) url.searchParams.set("q", q);
+    else url.searchParams.delete("q");
+    history.replaceState(null, "", url);
+    if (!q.trim()) {
+      list.replaceChildren();
+      status.textContent = "";
+      return;
+    }
+    try {
+      const pf = await load();
+      const search = await pf.debouncedSearch(q, {}, 250);
+      if (!search) return; // superseded by a newer query
+      const items = await Promise.all(search.results.slice(0, 20).map((r) => r.data()));
+      const n = search.results.length;
+      status.textContent = n
+        ? (forms[rules.select(n)] ?? forms.other ?? "").replace("{count}", String(n))
+        : (status.dataset.none ?? "").replace("{query}", q);
+      list.replaceChildren(
+        ...items.map((r) => {
+          const li = document.createElement("li");
+          const a = document.createElement("a");
+          a.href = r.url;
+          a.textContent = r.meta.title ?? r.url;
+          const p = document.createElement("p");
+          p.innerHTML = r.excerpt; // Pagefind escapes page text; only <mark> is added
+          li.append(a, p);
+          return li;
+        }),
+      );
+    } catch {
+      status.textContent = status.dataset.error ?? "";
+    }
+  }
+
+  input.value = new URLSearchParams(location.search).get("q") ?? "";
+  if (input.value) run(input.value);
+  input.addEventListener("input", () => run(input.value));
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    run(input.value);
+  });
+</script>
+
+<style>
+  .page {
+    display: grid;
+    gap: var(--space-4);
+    padding-block: var(--space-7) var(--space-8);
+  }
+  .intro,
+  .note,
+  .status {
+    color: var(--text-muted);
+  }
+  .search {
+    display: flex;
+    gap: var(--space-3);
+    max-inline-size: 40rem;
+  }
+  input {
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: 48px;
+    padding-inline: var(--space-4);
+    background: var(--surface);
+    color: var(--text);
+    border: 2px solid var(--rule);
+    border-radius: 3px;
+    font: inherit;
+  }
+  input:focus-visible {
+    outline: 3px solid var(--marker);
+    outline-offset: 2px;
+  }
+  .go {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    padding-inline: var(--space-4);
+    background: var(--fill-gold);
+    color: var(--on-light-fill);
+    border: 2px solid var(--outline);
+    border-radius: 2px;
+    box-shadow: var(--pixel) var(--pixel) 0 0 var(--shadow-hard);
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+  .go:focus-visible {
+    outline: 3px solid var(--marker);
+    outline-offset: 3px;
+  }
+  .status {
+    min-block-size: 1.7em;
+  }
+  .results {
+    display: grid;
+    gap: var(--space-5);
+    max-inline-size: var(--measure);
+  }
+  .results :global(a) {
+    font-weight: 600;
+    font-size: 1.125rem;
+  }
+  .results :global(p) {
+    margin-block-start: var(--space-1);
+    color: var(--text-muted);
+  }
+  .results :global(mark) {
+    background: var(--fill-gold);
+    color: var(--on-light-fill);
+  }
+</style>

@@ -1,11 +1,63 @@
 ---
+# TODO: this is a DRAFT outline written to show the article layout. Rewrite it in your own words
+# before publishing (set draft: false).
 title: What I learned building a container engine in Go
-description: Namespaces, cgroups and a new root filesystem. What `docker run` really does, learned by building a tiny version of it.
+description: Namespaces, cgroups and a new root filesystem. What docker run really does, learned by building a tiny version of it.
 date: 2026-11-27
 category: Engineering
-tags: [go, linux, containers]
+tags: [Go, Linux, Containers]
 translationKey: container-engine-in-go
 draft: true
 ---
 
-Draft. The full article is written in the blog stage.
+I use Docker every day, but for a long time `docker run` was a black box to me. So I built a
+tiny container engine in Go to find out what actually happens when a container starts.
+
+## A container is just a process
+
+The first surprise: there is no "container" object in the Linux kernel. A container is an
+ordinary process that the kernel has been asked to isolate. Isolation comes from two features:
+**namespaces** (what a process can see) and **cgroups** (how much it can use).
+
+## Namespaces: what the process can see
+
+Go's `os/exec` package can ask the kernel for new namespaces when it starts a process:
+
+```go
+cmd := exec.Command("/proc/self/exe", append([]string{"child"}, args...)...)
+cmd.SysProcAttr = &syscall.SysProcAttr{
+	Cloneflags: syscall.CLONE_NEWUTS | syscall.CLONE_NEWPID | syscall.CLONE_NEWNS,
+}
+cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+if err := cmd.Run(); err != nil {
+	log.Fatal(err)
+}
+```
+
+The engine starts itself again (`/proc/self/exe`) inside the new namespaces. That second copy
+sets up the environment, then runs the command you asked for.
+
+<Callout type="tip">
+  Inside a new PID namespace, the first process gets PID 1. Run `ps` in your container and you
+  will only see your own processes.
+</Callout>
+
+## A new root filesystem
+
+Namespaces hide other processes, but the container would still see the host's files. Changing
+the root to an unpacked image (for example an Alpine mini root filesystem) fixes that.
+
+## cgroups: how much it can use
+
+Control groups limit memory, CPU and the number of processes. On cgroup v2 they are files under
+`/sys/fs/cgroup`: you create a directory, write limits into it and add the process ID.
+
+<Callout type="warn">
+  Experiment in a virtual machine. A mistake with mounts or cgroups can affect the whole host.
+</Callout>
+
+## What I took away
+
+- Most of what feels like magic in Docker is plain Linux.
+- Reading the kernel documentation beat reading blog posts.
+- Small, throwaway rebuilds are a great way to learn a tool you use every day.

@@ -1,0 +1,49 @@
+# Announce new articles and projects to Telegram after each push to main.
+# OFF until you set the repository variable ANNOUNCE=true (Settings → Secrets and variables →
+# Actions → Variables) and the secrets TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID. See README.
+name: Announce
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: announce
+  cancel-in-progress: false
+
+jobs:
+  announce:
+    if: vars.ANNOUNCE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+      - name: Restore the list of announced items
+        uses: actions/cache/restore@v4
+        with:
+          path: .announce
+          key: announce-${{ github.run_id }}
+          restore-keys: announce-
+      - run: node scripts/announce.mjs dist/client/rss.xml
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          MASTODON_URL: ${{ vars.MASTODON_URL }}
+          MASTODON_TOKEN: ${{ secrets.MASTODON_TOKEN }}
+      - name: Save the list of announced items
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .announce
+          key: announce-${{ github.run_id }}

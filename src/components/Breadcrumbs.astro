@@ -15,7 +15,7 @@ const { items, locale } = Astro.props;
 const t = useT(locale);
 ---
 
-<nav class="breadcrumbs" aria-label={t("nav.breadcrumb")}>
+<nav class="breadcrumbs" aria-label={t("nav.breadcrumb")} data-pagefind-ignore>
   <ol role="list">
     {items.map((item, i) => (
       <li>

@@ -15,6 +15,7 @@ import PixelButton from "@/components/PixelButton.astro";
 import PixelCover from "@/components/PixelCover.astro";
 import PixelIcon from "@/components/PixelIcon.astro";
 import PrevNext from "@/components/PrevNext.astro";
+import ShareBar from "@/components/ShareBar.astro";
 import SpecTable from "@/components/SpecTable.astro";
 import StatusBadge from "@/components/StatusBadge.astro";
 import { localePath, useT } from "@/i18n/index.ts";
@@ -42,6 +43,7 @@ const t = useT(locale);
 const { data } = project;
 const { Content } = await render(project);
 const link = (p?: Project) => p && { href: projectHref(locale, p), title: p.data.title };
+const url = new URL(projectHref(locale, project), Astro.site).href;
 const ld = creativeWorkLd(Astro.site, {
   title: data.title,
   summary: data.summary,
@@ -51,8 +53,15 @@ const ld = creativeWorkLd(Astro.site, {
 });
 ---
 
-<Base title={data.title} description={data.summary} locale={locale} type="article" jsonLd={ld}>
-  <article class="container case">
+<Base
+  title={data.title}
+  description={data.summary}
+  locale={locale}
+  type="article"
+  image={`/og/projects/${slugOf(project)}.png`}
+  jsonLd={ld}
+>
+  <article class="container case" data-pagefind-body>
     <Breadcrumbs
       locale={locale}
       items={[
@@ -64,7 +73,7 @@ const ld = creativeWorkLd(Astro.site, {
 
     <header class="head">
       <div class="head-text">
-        <div class="cluster badges">
+        <div class="cluster badges" data-pagefind-ignore>
           {data.featured && <Badge tone="red">{t("badge.featured")}</Badge>}
           <StatusBadge status={data.status} locale={locale} />
           <NewBadge date={data.date} locale={locale} />
@@ -85,6 +94,7 @@ const ld = creativeWorkLd(Astro.site, {
             )}
           </div>
         )}
+        <ShareBar url={url} title={data.title} locale={locale} />
       </div>
       <Panel padding="none" class="cover">
         {data.cover ? (
@@ -172,6 +182,8 @@ const ld = creativeWorkLd(Astro.site, {
         )}
       </div>
     </div>
+
+    <ShareBar url={url} title={data.title} locale={locale} class="share-end" />
 
     <PrevNext
       label={t("projects.pager")}

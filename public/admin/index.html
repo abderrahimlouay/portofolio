@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Editor · Abderrahim</title>
+    <link rel="cms-config-url" type="text/yaml" href="/admin/config.yml" />
+    <style>
+      /* Arabic text in any field is laid out right-to-left automatically. */
+      input,
+      textarea,
+      [contenteditable="true"] {
+        unicode-bidi: plaintext;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Decap CMS (MIT), pinned. The editor is the only page that loads it. -->
+    <script>
+      window.CMS_MANUAL_INIT = true;
+    </script>
+    <script src="https://unpkg.com/decap-cms@3.17.3/dist/decap-cms.js"></script>
+    <script>
+      // Sign in through this site's own Worker (/api/oauth/*), whatever its domain is.
+      // On localhost, run `pnpm cms` too and Decap edits your local files instead of GitHub.
+      CMS.init({ config: { backend: { base_url: location.origin } } });
+    </script>
+  </body>
+</html>

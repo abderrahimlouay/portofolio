@@ -1,0 +1,177 @@
+# Decap CMS configuration for /admin. Docs: https://decapcms.org/docs/configuration-options/
+# Sign-in uses GitHub OAuth through this site's Worker (/api/oauth/auth); see README "Editor".
+backend:
+  name: github
+  repo: abderrahimlouay/portofolio
+  branch: main
+  auth_endpoint: api/oauth/auth/
+  # base_url is set to the current site in admin/index.html
+
+# Lets `pnpm cms` + `pnpm dev` edit local files without signing in.
+local_backend: true
+
+# Draft → In review → Ready, as pull requests on GitHub.
+publish_mode: editorial_workflow
+
+site_url: /
+display_url: /
+logo_url: /favicon.svg
+
+# Uploads (used by every collection unless it sets its own folders).
+media_folder: src/assets/uploads
+public_folder: /src/assets/uploads
+
+i18n:
+  structure: multiple_folders # src/content/blog/<lang>/<slug>.mdx
+  locales: [en, ar]
+  default_locale: en
+
+collections:
+  - name: blog
+    label: Blog
+    label_singular: Article
+    folder: src/content/blog
+    extension: mdx
+    format: frontmatter
+    create: true
+    slug: "{{slug}}"
+    i18n: true
+    summary: "{{title}} · {{date | date('YYYY-MM-DD')}}"
+    sortable_fields: [date, title]
+    # images are stored next to other uploads and referenced relative to the article file
+    media_folder: ../../../assets/uploads
+    public_folder: ../../../assets/uploads
+    fields:
+      - { name: title, label: Title, widget: string, i18n: true }
+      - { name: description, label: Description (max 220 characters), widget: text, i18n: true, pattern: ['^[\s\S]{1,220}$', "Keep it under 220 characters"] }
+      - { name: date, label: Date, widget: datetime, format: YYYY-MM-DD, date_format: YYYY-MM-DD, time_format: false, i18n: duplicate }
+      - { name: updated, label: Updated, widget: datetime, format: YYYY-MM-DD, date_format: YYYY-MM-DD, time_format: false, required: false, i18n: duplicate }
+      - { name: category, label: Category, widget: select, options: [Engineering, Bioinformatics, Notes, Tutorial], i18n: duplicate }
+      - { name: tags, label: Tags, widget: list, required: false, default: [], i18n: duplicate }
+      - { name: cover, label: Cover image, widget: image, required: false, i18n: duplicate }
+      - { name: coverAlt, label: Cover description (alt text), widget: string, required: false, i18n: true }
+      - { name: translationKey, label: Translation key (same in both languages), widget: string, required: false, i18n: duplicate }
+      - { name: featured, label: Featured, widget: boolean, default: false, i18n: duplicate }
+      - { name: draft, label: Draft (hidden from the site), widget: boolean, default: true, i18n: duplicate }
+      - { name: body, label: Article, widget: markdown, i18n: true }
+
+  - name: projects
+    label: Projects
+    label_singular: Project
+    folder: src/content/projects
+    extension: md
+    format: frontmatter
+    create: true
+    slug: "{{slug}}"
+    i18n: true
+    summary: "{{title}} · {{status}}"
+    sortable_fields: [date, title]
+    media_folder: ../../../assets/uploads
+    public_folder: ../../../assets/uploads
+    fields:
+      - { name: title, label: Title, widget: string, i18n: true }
+      - { name: summary, label: One-line summary (max 200 characters), widget: text, i18n: true }
+      - { name: date, label: Date, widget: datetime, format: YYYY-MM-DD, date_format: YYYY-MM-DD, time_format: false, i18n: duplicate }
+      - { name: status, label: Status, widget: select, options: [completed, in-progress, archived], i18n: duplicate }
+      - { name: featured, label: Featured on the home page, widget: boolean, default: false, i18n: duplicate }
+      - { name: icon, label: Cover icon (name from icons/), widget: string, default: folder, i18n: duplicate }
+      - { name: tech, label: Stack, widget: list, i18n: duplicate }
+      - { name: role, label: Role, widget: string, required: false, i18n: true }
+      - { name: duration, label: Duration, widget: string, required: false, i18n: true }
+      - { name: repoUrl, label: Code URL, widget: string, required: false, i18n: duplicate }
+      - { name: demoUrl, label: Demo URL, widget: string, required: false, i18n: duplicate }
+      - { name: features, label: Key features, widget: list, required: false, default: [], i18n: true }
+      - { name: challenge, label: Challenge, widget: text, required: false, i18n: true }
+      - { name: solution, label: Solution, widget: text, required: false, i18n: true }
+      - { name: architecture, label: Architecture, widget: text, required: false, i18n: true }
+      - { name: learned, label: What I learned, widget: list, required: false, default: [], i18n: true }
+      - name: screenshots
+        label: Screenshots
+        widget: list
+        required: false
+        default: []
+        i18n: duplicate
+        fields:
+          - { name: src, label: Image, widget: image }
+          - { name: alt, label: Description (alt text), widget: string }
+          - { name: caption, label: Caption, widget: string, required: false }
+      - { name: cover, label: Cover image (otherwise a pixel cover is generated), widget: image, required: false, i18n: duplicate }
+      - { name: coverAlt, label: Cover description (alt text), widget: string, required: false, i18n: true }
+      - { name: translationKey, label: Translation key (same in both languages), widget: string, required: false, i18n: duplicate }
+      - { name: draft, label: Draft (hidden from the site), widget: boolean, default: true, i18n: duplicate }
+      - { name: body, label: Overview, widget: markdown, i18n: true }
+
+  - name: site
+    label: Site info
+    editor: { preview: false }
+    files:
+      - name: links
+        label: Links, CV and comments
+        file: src/config/site.json
+        format: json
+        fields:
+          - { name: email, label: Email, widget: string, required: false }
+          - { name: github, label: GitHub URL, widget: string, required: false }
+          - { name: linkedin, label: LinkedIn URL, widget: string, required: false }
+          - { name: cv, label: CV (PDF), widget: file, required: false, media_folder: /public, public_folder: / }
+          - name: giscus
+            label: Comments (Giscus)
+            widget: object
+            collapsed: true
+            fields:
+              - { name: enabled, label: Show comments under articles, widget: boolean, default: false }
+              - { name: repo, label: Repository, widget: string }
+              - { name: repoId, label: Repository ID, widget: string, required: false }
+              - { name: category, label: Discussion category, widget: string }
+              - { name: categoryId, label: Category ID, widget: string, required: false }
+      - name: about-en
+        label: About page (English)
+        file: src/content/about/en.md
+        fields:
+          - { name: title, label: Title, widget: string }
+          - { name: description, label: Description, widget: text }
+          - name: skills
+            label: Skills
+            widget: list
+            fields:
+              - { name: group, label: Group, widget: string }
+              - { name: icon, label: Icon, widget: string }
+              - { name: items, label: Items, widget: list }
+          - name: tools
+            label: Tools I use
+            widget: list
+            fields:
+              - { name: name, label: Name, widget: string }
+              - { name: icon, label: Icon, widget: string }
+              - { name: note, label: Note, widget: string, required: false }
+          - name: highlights
+            label: Highlights
+            widget: list
+            fields:
+              - { name: title, label: Title, widget: string }
+              - { name: text, label: Text, widget: string }
+              - { name: icon, label: Icon, widget: string }
+              - { name: href, label: Link (e.g. /projects/omicvision/), widget: string, required: false }
+          - name: timeline
+            label: Education & experience
+            widget: list
+            fields:
+              - { name: period, label: Period, widget: string }
+              - { name: title, label: Title, widget: string }
+              - { name: place, label: Place, widget: string, required: false }
+              - { name: text, label: Details, widget: string, required: false }
+              - { name: kind, label: Kind, widget: select, options: [education, work] }
+          - { name: body, label: Bio, widget: markdown }
+      - name: contact-en
+        label: Contact page & FAQ (English)
+        file: src/content/contact/en.md
+        fields:
+          - { name: title, label: Title, widget: string }
+          - { name: description, label: Description, widget: text }
+          - name: faq
+            label: FAQ
+            widget: list
+            fields:
+              - { name: question, label: Question, widget: string }
+              - { name: answer, label: Answer, widget: text }
+          - { name: body, label: Intro, widget: markdown }

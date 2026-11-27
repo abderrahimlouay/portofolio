@@ -2,6 +2,7 @@ import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 import { defineCollection } from "astro:content";
 import { type IconName, icons } from "./icons/generated.ts";
+import { categories } from "./lib/blog.ts";
 
 /*
  * Content lives in one folder per language: src/content/<collection>/<lang>/<slug>.md(x)
@@ -66,7 +67,7 @@ const blog = defineCollection({
       description: z.string().max(220),
       date: z.coerce.date(),
       updated: z.coerce.date().optional(),
-      category: z.enum(["Engineering", "Bioinformatics", "Notes", "Tutorial"]),
+      category: z.enum(categories),
       tags: z.array(z.string()).default([]),
       cover: image().optional(),
       coverAlt: z.string().optional(),
@@ -100,4 +101,14 @@ const about = defineCollection({
   }),
 });
 
-export const collections = { pages, projects, blog, about };
+/** The Contact page text and FAQ, one file per language (src/content/contact/<lang>.md). */
+const contact = defineCollection({
+  loader: glob({ pattern: "[^_]*.{md,mdx}", base: "./src/content/contact" }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    faq: z.array(z.object({ question: z.string(), answer: z.string() })),
+  }),
+});
+
+export const collections = { pages, projects, blog, about, contact };

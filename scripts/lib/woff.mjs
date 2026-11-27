@@ -59,7 +59,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
 export function fontFilesFor(specs) {
-  const require = createRequire(import.meta.url);
+  // resolve from the project root so this also works when bundled into an Astro endpoint
+  const require = createRequire(join(process.cwd(), "package.json"));
   const dir = join(process.cwd(), "node_modules/.cache/fonts");
   mkdirSync(dir, { recursive: true });
   return specs.map((spec) => {

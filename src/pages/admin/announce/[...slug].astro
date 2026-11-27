@@ -1,0 +1,141 @@
+---
+/**
+ * Dev-only announcement helper (`pnpm dev` → /admin/announce/). Not built in production.
+ * Ready-to-paste LinkedIn and X text for every article and project, with copy buttons.
+ * Arabic versions appear here once Arabic content exists.
+ * This is a private tool, so its labels are written here rather than in the UI dictionaries.
+ */
+import Base from "@/layouts/Base.astro";
+import { linkedInText, xLength, xText } from "@/lib/announce.ts";
+import { getPosts, getProjects, postHref, projectHref } from "@/lib/content.ts";
+import { newestFirst } from "@/lib/updates.ts";
+
+export function getStaticPaths() {
+  return import.meta.env.PROD ? [] : [{ params: { slug: undefined } }];
+}
+
+const base = Astro.site!;
+const items = newestFirst([
+  ...(await getPosts("en")).map((p) => ({
+    kind: "post" as const,
+    title: p.data.title,
+    summary: p.data.description,
+    url: new URL(postHref("en", p), base).href,
+    tags: p.data.tags,
+    date: p.data.date,
+    draft: p.data.draft,
+  })),
+  ...(await getProjects("en")).map((p) => ({
+    kind: "project" as const,
+    title: p.data.title,
+    summary: p.data.summary,
+    url: new URL(projectHref("en", p), base).href,
+    tags: p.data.tech,
+    date: p.data.date,
+    draft: p.data.draft,
+  })),
+]);
+---
+
+<Base title="Announce" description="Announcement helper" locale="en" noindex>
+  <div class="container page">
+    <h1>Announce</h1>
+    <p class="muted">
+      Dev only. Links use <code>{base.origin}</code>; set <code>SITE_URL</code> to your live URL
+      first. Drafts are listed only with <code>SHOW_DRAFTS=1</code>.
+    </p>
+    {items.map((item) => (
+      <section class="item">
+        <h2>
+          {item.kind === "post" ? "Article" : "Project"}: {item.title}
+          {item.draft && " (draft)"}
+        </h2>
+        <div class="texts">
+          <div>
+            <h3>LinkedIn</h3>
+            <textarea
+              readonly
+              rows="9"
+              aria-label={`LinkedIn text for ${item.title}`}
+              set:text={linkedInText(item)}
+            />
+            <button type="button" data-copy>
+              Copy
+            </button>
+          </div>
+          <div>
+            <h3>X ({xLength(xText(item))}/280)</h3>
+            <textarea
+              readonly
+              rows="9"
+              aria-label={`X text for ${item.title}`}
+              set:text={xText(item)}
+            />
+            <button type="button" data-copy>
+              Copy
+            </button>
+          </div>
+        </div>
+      </section>
+    ))}
+  </div>
+</Base>
+
+<script>
+  document.addEventListener("click", async (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>("[data-copy]");
+    const area = b?.previousElementSibling as HTMLTextAreaElement | null;
+    if (!b || !area) return;
+    await navigator.clipboard.writeText(area.value.trim());
+    b.textContent = "Copied!";
+    setTimeout(() => (b.textContent = "Copy"), 1500);
+  });
+</script>
+
+<style>
+  .page {
+    display: grid;
+    gap: var(--space-6);
+    padding-block: var(--space-7);
+  }
+  .item {
+    display: grid;
+    gap: var(--space-3);
+    padding-block-end: var(--space-5);
+    border-block-end: 2px dashed var(--rule);
+  }
+  h2 {
+    font-family: var(--font-body);
+    font-size: 1.125rem;
+  }
+  h3 {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    margin-block-end: var(--space-2);
+  }
+  .texts {
+    display: grid;
+    gap: var(--space-4);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  }
+  textarea {
+    inline-size: 100%;
+    padding: var(--space-3);
+    background: var(--surface);
+    color: var(--text);
+    border: 2px solid var(--rule);
+    font: inherit;
+    font-size: 0.9375rem;
+    unicode-bidi: plaintext;
+  }
+  button {
+    margin-block-start: var(--space-2);
+    min-block-size: 40px;
+    padding-inline: var(--space-4);
+    background: var(--fill-gold);
+    color: var(--on-light-fill);
+    border: 2px solid var(--outline);
+    font: inherit;
+    cursor: pointer;
+  }
+</style>

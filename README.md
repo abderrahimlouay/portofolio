@@ -20,9 +20,15 @@ pnpm dev                 # http://localhost:4321 · component catalogue at /styl
 | :---------------- | :----------------------------------------------------------------------------------------------------- |
 | `pnpm check`      | `astro check` (types in `.astro` and `.ts`)                                                            |
 | `pnpm test`       | every `*.test.ts` / `*.test.mjs`: WCAG contrast of all token pairs, icon grids, i18n, no game wording… |
-| `pnpm build`      | production build to `dist/`                                                                            |
+| `pnpm build`      | production build to `dist/`, then the Pagefind search index                                            |
 | `pnpm lighthouse` | Lighthouse on the built site; fails below 95 in any category                                           |
 | `pnpm verify`     | all of the above                                                                                       |
+
+Two pages need more than the static build for Lighthouse:
+
+- **Articles** (all drafts for now): `SHOW_DRAFTS=1 pnpm build && pnpm lighthouse /blog/<slug>/`
+- **Contact** (rendered by the Worker): `pnpm build && pnpm preview`, then in another terminal
+  `LH_ORIGIN=http://localhost:8787 pnpm lighthouse /contact/`
 
 ## Change the colours
 
@@ -55,9 +61,100 @@ keeps the neutral pixel, so editing the neutral face updates every expression:
 - **About:** `src/content/about/en.md`. The body is the bio; skills, tools, highlights and the
   timeline are lists in the frontmatter.
 
+## Publish an article or a project
+
+Three ways, all ending in a Markdown file in the repo:
+
+1. **The editor at `/admin/`** (Decap CMS). Write, upload images, then move the entry through
+   **Draft → In review → Ready** and publish. Each change is a pull request, merged on publish;
+   the push triggers a new deploy. Sign-in needs the GitHub OAuth app (below). To try the editor
+   without signing in, run `pnpm cms` and `pnpm dev` together and open
+   http://localhost:4321/admin/: it then edits your local files.
+2. **A script:** `pnpm new:post "Title"` or `pnpm new:project "Name"` (add `--ar` for Arabic)
+   creates a pre-filled file with `draft: true`.
+3. **By hand:** add `src/content/blog/en/<slug>.mdx` or `src/content/projects/en/<slug>.md`,
+   then push.
+
+Set `draft: false` (or untick **Draft** in the editor) to publish. The new item then appears in
+Latest updates, the blog or projects list, search, RSS and the sitemap, gets its own social image
+(`/og/blog/<slug>.png`, `/og/projects/<slug>.png`), and is announced on Telegram when that's on.
+
+In articles, `<Callout type="note|tip|warn|success">…</Callout>` and
+`<Figure src={img} alt="…" caption="…" />` work without imports. Three or more `##` headings add
+a table of contents; code blocks get syntax highlighting and a copy button.
+
+**Site info** in the editor changes your links (email, GitHub, LinkedIn), the CV (uploaded to
+`public/`), comments, the About page and the Contact FAQ.
+
+### Editor sign-in (GitHub OAuth)
+
+The Worker serves `/api/oauth/auth/` and `/api/oauth/callback/`, so no extra service is needed.
+
+1. GitHub → Settings → Developer settings → OAuth Apps → **New OAuth App**.
+   Homepage URL: your site. Callback URL: `https://<your-site>/api/oauth/callback/`.
+2. Copy the client ID and generate a client secret, then:
+   `pnpm wrangler secret put GITHUB_CLIENT_ID` and `pnpm wrangler secret put GITHUB_CLIENT_SECRET`.
+3. Open `https://<your-site>/admin/` and sign in with GitHub. You need write access to the repo.
+
+The token is only handed to this site's own origin, and the sign-in uses a one-time `state`
+cookie. The editor asks for the `public_repo` scope, enough for a public repository.
+
 ## Drafts
 
 Content with `draft: true` is hidden everywhere. Preview it locally with `SHOW_DRAFTS=1 pnpm dev`.
+
+## Sharing
+
+- **Share bar** at the top and bottom of every article and project: Share (the phone's share
+  sheet, where supported), Copy link, LinkedIn, X, Facebook, WhatsApp, Telegram and email. These are plain links with
+  no third-party scripts.
+- **Social images:** every article and project gets a 1200×630 card built with resvg at build time
+  (layout in `src/lib/og.ts`). After deploying, check a link with the
+  [LinkedIn Post Inspector](https://www.linkedin.com/post-inspector/), the
+  [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/) (also used by WhatsApp)
+  or by pasting the link into a Telegram chat with yourself. These tools also refresh cached previews.
+- **Announcement text:** `pnpm dev` → http://localhost:4321/admin/announce/ shows ready-to-paste
+  LinkedIn and X posts for every item, with copy buttons. Set `SITE_URL` first so links point to
+  the live site. The page is never built for production.
+- **RSS:** `/rss.xml` (articles and projects), linked in the footer as "Subscribe via RSS".
+
+### Telegram auto-announce (off)
+
+`.github/workflows/announce.yml` runs after each push to `main`. It builds the site, compares the
+feed with the items it has already announced (kept in the Actions cache), waits until each new page is live,
+then posts it. The first run only records what exists, so old items are never posted.
+
+1. Create a bot with [@BotFather](https://t.me/BotFather) and add it to your channel as an admin.
+2. In the repo: Settings → Secrets and variables → Actions → add the secrets `TELEGRAM_BOT_TOKEN`
+   and `TELEGRAM_CHAT_ID` (`@yourchannel` or its numeric id), and the variables `SITE_URL`
+   (your live URL) and `ANNOUNCE` = `true`.
+
+Discord (`DISCORD_WEBHOOK_URL`) and Mastodon (`MASTODON_URL`, `MASTODON_TOKEN`) work the same way.
+Add another network as a provider in `scripts/announce.mjs`.
+
+## Search
+
+[Pagefind](https://pagefind.app/) indexes articles and projects after every build. The search
+page loads Pagefind's files only once someone starts typing.
+
+## Contact form
+
+`/contact/` is the one page rendered on demand by the Worker. It works without JavaScript:
+server-side validation with an error for each field, a hidden honeypot field, a minimum fill time
+(a signed timestamp in the form), and delivery through [Resend](https://resend.com). Nothing is
+stored.
+
+Set the secrets with `pnpm wrangler secret put <NAME>`, or put them in `.dev.vars` for
+`pnpm preview` (see `.env.example`): `RESEND_API_KEY`, `CONTACT_TO`, `CONTACT_FROM` and
+`CONTACT_SECRET`. Until you verify a domain in Resend, it only delivers to your own address, from
+`onboarding@resend.dev`.
+
+## Comments (off)
+
+Giscus comments under articles use GitHub Discussions. To turn them on, enable Discussions on the
+repo, install the [giscus app](https://github.com/apps/giscus), copy the repo and category IDs
+from https://giscus.app into `src/config/site.json` and set `"enabled": true` (or use
+**Site info** in the editor). The giscus script loads only when a reader scrolls to the comments.
 
 ## Edit the pixel icons
 

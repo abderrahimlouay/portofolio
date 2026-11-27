@@ -1,6 +1,7 @@
 ---
 /** One line of an article list: date, title, description, tags, reading time, "New". */
-import { formatDate, type Locale, useTn } from "@/i18n/index.ts";
+import { formatDate, type Locale, localePath, useTn } from "@/i18n/index.ts";
+import { tagSlug } from "@/lib/blog.ts";
 import { minutesOf, type Post, postHref } from "@/lib/content.ts";
 import NewBadge from "./NewBadge.astro";
 
@@ -33,7 +34,9 @@ const H = `h${headingLevel}` as "h2" | "h3";
   {data.tags.length > 0 && (
     <ul role="list" class="tags cluster">
       {data.tags.map((tag) => (
-        <li>#{tag}</li>
+        <li>
+          <a href={localePath(locale, `/blog/tag/${tagSlug(tag)}/`)}>#{tag}</a>
+        </li>
       ))}
     </ul>
   )}
@@ -76,5 +79,14 @@ const H = `h${headingLevel}` as "h2" | "h3";
     color: var(--text-muted);
     font-family: var(--font-mono);
     font-size: 0.875rem;
+  }
+  .tags a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 32px;
+    color: inherit;
+  }
+  .tags a:hover {
+    color: var(--link);
   }
 </style>

@@ -1,0 +1,184 @@
+---
+/**
+ * Share links for a post or project. Plain share URLs, no third-party scripts.
+ * Without JS: the network links and email work. With JS: a native "Share" button appears
+ * where the browser supports it, and "Copy link" shows a "Copied!" toast.
+ */
+import { type Locale, useT } from "@/i18n/index.ts";
+import type { IconName } from "@/icons/generated.ts";
+import PixelIcon from "./PixelIcon.astro";
+
+interface Props {
+  url: string;
+  title: string;
+  locale: Locale;
+  class?: string;
+}
+const { url, title, locale, class: cls } = Astro.props;
+const t = useT(locale);
+const u = encodeURIComponent(url);
+const text = encodeURIComponent(title);
+const both = encodeURIComponent(`${title} ${url}`);
+
+const networks: { name: string; icon: IconName; href: string }[] = [
+  {
+    name: "LinkedIn",
+    icon: "linkedin",
+    href: `https://www.linkedin.com/sharing/share-offsite/?url=${u}`,
+  },
+  { name: "X", icon: "x", href: `https://x.com/intent/post?url=${u}&text=${text}` },
+  { name: "Facebook", icon: "facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
+  { name: "WhatsApp", icon: "whatsapp", href: `https://wa.me/?text=${both}` },
+  { name: "Telegram", icon: "telegram", href: `https://t.me/share/url?url=${u}&text=${text}` },
+];
+---
+
+<div
+  class:list={["share-bar", cls]}
+  role="group"
+  aria-label={t("share.label")}
+  data-share
+  data-pagefind-ignore
+  data-url={url}
+  data-title={title}
+>
+  <button type="button" class="share-btn labelled" data-native hidden>
+    <PixelIcon name="share" />
+    <span>{t("share.native")}</span>
+  </button>
+  <button type="button" class="share-btn labelled" data-copy hidden>
+    <PixelIcon name="link" />
+    <span>{t("share.copy")}</span>
+  </button>
+  <ul role="list" class="networks">
+    {networks.map((n) => (
+      <li>
+        <a class="share-btn" href={n.href} target="_blank" rel="noopener noreferrer" title={n.name}>
+          <PixelIcon name={n.icon} size={20} label={t("share.on", { network: n.name })} />
+        </a>
+      </li>
+    ))}
+    <li>
+      <a class="share-btn" href={`mailto:?subject=${text}&body=${both}`} title={t("share.email")}>
+        <PixelIcon name="mail" size={20} label={t("share.email")} />
+      </a>
+    </li>
+  </ul>
+  <p
+    class="toast"
+    role="status"
+    data-toast
+    data-copied={t("share.copied")}
+    data-failed={t("share.copyFailed")}
+  ></p>
+</div>
+
+<script>
+  for (const bar of document.querySelectorAll<HTMLElement>("[data-share]")) {
+    const { url = location.href, title = document.title } = bar.dataset;
+    const native = bar.querySelector<HTMLButtonElement>("[data-native]")!;
+    const copy = bar.querySelector<HTMLButtonElement>("[data-copy]")!;
+    const toast = bar.querySelector<HTMLElement>("[data-toast]")!;
+    let timer = 0;
+
+    if (typeof navigator.share === "function") {
+      native.hidden = false;
+      native.addEventListener("click", () => {
+        navigator.share({ title, url }).catch(() => {});
+      });
+    }
+    if (navigator.clipboard) {
+      copy.hidden = false;
+      copy.addEventListener("click", async () => {
+        let ok = true;
+        try {
+          await navigator.clipboard.writeText(url);
+        } catch {
+          ok = false;
+        }
+        toast.textContent = (ok ? toast.dataset.copied : toast.dataset.failed) ?? "";
+        toast.classList.add("show");
+        clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          toast.classList.remove("show");
+          toast.textContent = "";
+        }, 2500);
+      });
+    }
+  }
+</script>
+
+<style>
+  .share-bar {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .networks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .share-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5em;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    padding-inline: var(--space-2);
+    background: var(--surface);
+    color: var(--text);
+    border: 2px solid var(--rule);
+    border-radius: 3px;
+    font: inherit;
+    font-size: 0.9375rem;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .share-btn.labelled {
+    padding-inline: var(--space-3);
+  }
+  .share-btn[hidden] {
+    display: none;
+  }
+  .share-btn:hover {
+    border-color: var(--marker);
+    color: var(--heading);
+  }
+  .share-btn:focus-visible {
+    outline: 3px solid var(--marker);
+    outline-offset: 2px;
+  }
+  .toast {
+    position: absolute;
+    inset-block-end: calc(100% + var(--space-2));
+    inset-inline-start: 0;
+    padding: var(--space-2) var(--space-3);
+    background: var(--fill-navy);
+    color: var(--on-dark-fill);
+    border: 2px solid var(--outline);
+    border-radius: 3px;
+    box-shadow: var(--pixel) var(--pixel) 0 0 var(--shadow-hard);
+    font-size: 0.9375rem;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur) var(--ease);
+  }
+  .toast:empty {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .toast.show {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .toast {
+      transition: none;
+    }
+  }
+</style>

@@ -1,0 +1,35 @@
+---
+import type { GetStaticPaths, Page } from "astro";
+import BlogIndex from "@/components/BlogIndex.astro";
+import { useT } from "@/i18n/index.ts";
+import Base from "@/layouts/Base.astro";
+import { categories, categorySlug } from "@/lib/blog.ts";
+import { getPosts, type Post } from "@/lib/content.ts";
+
+export const getStaticPaths = (async ({ paginate }) => {
+  const posts = await getPosts("en");
+  return categories.flatMap((category) => {
+    const inCat = posts.filter((p) => p.data.category === category);
+    if (inCat.length === 0) return [];
+    return paginate(inCat, {
+      pageSize: 10,
+      params: { category: categorySlug(category) },
+      props: { all: posts, category },
+    });
+  });
+}) satisfies GetStaticPaths;
+
+interface Props {
+  page: Page<Post>;
+  all: Post[];
+  category: string;
+}
+const { page, all, category } = Astro.props;
+const locale = "en";
+const t = useT(locale);
+const title = t("blog.categoryTitle", { category });
+---
+
+<Base title={title} description={t("blog.intro")} locale={locale}>
+  <BlogIndex page={page} all={all} title={title} locale={locale} activeCategory={category} />
+</Base>

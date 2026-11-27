@@ -17,7 +17,7 @@ const { label, prev, next, prevLabel, nextLabel } = Astro.props;
 ---
 
 {(prev || next) && (
-  <nav class="prev-next" aria-label={label}>
+  <nav class="prev-next" aria-label={label} data-pagefind-ignore>
     {prev && (
       <a class="prev" href={prev.href} rel="prev">
         <span class="dir">

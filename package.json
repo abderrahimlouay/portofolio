@@ -20,11 +20,16 @@
     "test": "node scripts/test.mjs",
     "lighthouse": "node scripts/lighthouse.mjs",
     "format": "prettier -w . --cache",
-    "verify": "pnpm check && pnpm test && pnpm build && pnpm lighthouse"
+    "verify": "pnpm check && pnpm test && pnpm build && pnpm lighthouse",
+    "postbuild": "pagefind --site dist/client",
+    "new:post": "node scripts/new.mjs post",
+    "new:project": "node scripts/new.mjs project",
+    "cms": "pnpm dlx decap-server@3.11.6"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.9",
     "@astrojs/mdx": "^8.1.6",
+    "@astrojs/rss": "4.0.19",
     "@astrojs/sitemap": "^3.7.6",
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@fontsource/ibm-plex-sans": "^5.3.0",
@@ -34,8 +39,10 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@resvg/resvg-js": "^2.6.2",
+    "@shikijs/themes": "4.6.0",
     "chrome-launcher": "1.2.3",
     "lighthouse": "^13.6.0",
+    "pagefind": "1.6.0",
     "prettier": "^3.10.1",
     "prettier-plugin-astro": "^1.1.2",
     "typescript": "~6.0.3",

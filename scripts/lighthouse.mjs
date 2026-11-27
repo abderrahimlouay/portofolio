@@ -1,4 +1,5 @@
 // Lighthouse on the built static site. Usage: pnpm build && pnpm lighthouse [/path/ ...]
+// (the article and contact pages need drafts / the Worker: see README "Checks")
 // Serves dist/client on a local port, audits each page (mobile, the default), and fails when
 // any category scores below 95. Needs Chrome: set CHROME_PATH, or it uses Playwright's Chromium.
 import {
@@ -16,7 +17,9 @@ import * as chromeLauncher from "chrome-launcher";
 import lighthouse from "lighthouse";
 
 const root = new URL("../dist/client/", import.meta.url).pathname;
-const pages = process.argv.slice(2).length ? process.argv.slice(2) : ["/", "/projects/", "/projects/omicvision/", "/about/", "/privacy/"];
+const pages = process.argv.slice(2).length
+  ? process.argv.slice(2)
+  : ["/", "/projects/", "/projects/omicvision/", "/about/", "/blog/", "/search/", "/privacy/"];
 const MIN = 95;
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -57,8 +60,10 @@ const server = createServer((req, res) => {
   });
   createReadStream(p).pipe(res);
 });
-await new Promise((r) => server.listen(0, r));
-const origin = `http://localhost:${server.address().port}`;
+// LH_ORIGIN audits an already running server instead (e.g. `pnpm preview` for the
+// on-demand /contact/ page): LH_ORIGIN=http://localhost:8787 pnpm lighthouse /contact/
+if (!process.env.LH_ORIGIN) await new Promise((r) => server.listen(0, r));
+const origin = process.env.LH_ORIGIN ?? `http://localhost:${server.address().port}`;
 
 mkdirSync(".lighthouse", { recursive: true });
 let failed = false;
@@ -101,5 +106,5 @@ for (const scheme of ["light", "dark"]) {
     chrome.kill();
   }
 }
-server.close();
+if (server.listening) server.close();
 process.exit(failed ? 1 : 0);

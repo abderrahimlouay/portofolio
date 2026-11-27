@@ -1,0 +1,77 @@
+---
+/**
+ * Giscus comments (GitHub Discussions). Off by default: set giscus.enabled and the ids in
+ * src/config/site.json. The giscus script loads only when the reader scrolls near it.
+ */
+import { site } from "@/config/site.ts";
+import { type Locale, useT } from "@/i18n/index.ts";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = useT(locale);
+const g = site.giscus;
+const ready = g.enabled && g.repo && g.repoId && g.categoryId;
+---
+
+{ready && (
+  <section class="comments" aria-labelledby="comments-title">
+    <h2 id="comments-title">{t("blog.comments")}</h2>
+    <div
+      class="giscus"
+      data-giscus
+      data-repo={g.repo}
+      data-repo-id={g.repoId}
+      data-category={g.category}
+      data-category-id={g.categoryId}
+      data-lang={locale}
+    />
+  </section>
+)}
+
+<script>
+  const host = document.querySelector<HTMLElement>("[data-giscus]");
+  if (host) {
+    const load = () => {
+      const s = document.createElement("script");
+      const d = host.dataset;
+      const dark =
+        document.documentElement.dataset.theme === "dark" ||
+        (!document.documentElement.dataset.theme &&
+          matchMedia("(prefers-color-scheme: dark)").matches);
+      Object.entries({
+        "data-repo": d.repo!,
+        "data-repo-id": d.repoId!,
+        "data-category": d.category!,
+        "data-category-id": d.categoryId!,
+        "data-mapping": "pathname",
+        "data-reactions-enabled": "1",
+        "data-input-position": "top",
+        "data-theme": dark ? "dark" : "light",
+        "data-lang": d.lang!,
+        "data-loading": "lazy",
+      }).forEach(([k, v]) => s.setAttribute(k, v));
+      s.src = "https://giscus.app/client.js";
+      s.crossOrigin = "anonymous";
+      s.async = true;
+      host.append(s);
+    };
+    new IntersectionObserver(
+      (entries, io) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect();
+          load();
+        }
+      },
+      { rootMargin: "400px" },
+    ).observe(host);
+  }
+</script>
+
+<style>
+  .comments {
+    display: grid;
+    gap: var(--space-4);
+  }
+</style>

@@ -15,7 +15,12 @@ assert.equal(ttf.readUInt32BE(0), 0x00010000, "TrueType sfnt header");
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="30"><text x="2" y="22" font-family="Press Start 2P" font-size="16">ABC</text></svg>`;
 const ink = (opts) =>
   new Resvg(svg, opts).render().pixels.reduce((n, v, i) => (i % 4 === 3 && v > 0 ? n + 1 : n), 0);
-const fontFiles = fontFilesFor(["@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff"]);
-assert.ok(ink({ font: { loadSystemFonts: false, fontFiles } }) > 200, "text rendered with the font");
+const fontFiles = fontFilesFor([
+  "@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff",
+]);
+assert.ok(
+  ink({ font: { loadSystemFonts: false, fontFiles } }) > 200,
+  "text rendered with the font",
+);
 assert.equal(ink({ font: { loadSystemFonts: false } }), 0, "no font, no text");
 console.log("woff: converted font renders in resvg");

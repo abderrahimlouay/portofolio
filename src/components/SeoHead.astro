@@ -57,4 +57,10 @@ const ogLocale = (intlLocale[locale] ?? "en-US").replace("-", "_");
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="sitemap" href="/sitemap-index.xml" />
+<link
+  rel="alternate"
+  type="application/rss+xml"
+  title={`${site.name} · RSS`}
+  href={new URL(locale === "en" ? "/rss.xml" : `/${locale}/rss.xml`, Astro.site)}
+/>
 {ldJson && <script is:inline type="application/ld+json" set:html={ldJson} />}

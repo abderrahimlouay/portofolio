@@ -71,3 +71,12 @@ export function localeFromPath(pathname: string): Locale {
 }
 
 export type { UiKey };
+
+/** All plural forms of a key, e.g. { one: "{count} result", other: "{count} results" }, for client scripts. */
+export function pluralForms(locale: Locale, base: PluralBase): Record<string, string> {
+  const dict = dictionaries[locale] as Record<string, string>;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(dict))
+    if (k.startsWith(`${base}.`)) out[k.slice(base.length + 1)] = v;
+  return out;
+}

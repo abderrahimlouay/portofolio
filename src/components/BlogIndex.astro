@@ -1,0 +1,138 @@
+---
+/**
+ * The blog list used by /blog/, /blog/category/<c>/ and /blog/tag/<t>/: heading, category and
+ * tag links (plain links, so filtering works without JS), the posts and pagination.
+ */
+import type { Page } from "astro";
+import { type Locale, localePath, useT } from "@/i18n/index.ts";
+import { categories, categorySlug, tagIndex } from "@/lib/blog.ts";
+import type { Post } from "@/lib/content.ts";
+import Pagination from "./Pagination.astro";
+import PixelIcon from "./PixelIcon.astro";
+import PostRow from "./PostRow.astro";
+import TagChip from "./TagChip.astro";
+
+interface Props {
+  page: Page<Post>;
+  /** every published post in this language, for the category and tag lists */
+  all: Post[];
+  title: string;
+  intro?: string;
+  locale: Locale;
+  activeCategory?: string;
+  activeTag?: string;
+}
+const { page, all, title, intro, locale, activeCategory, activeTag } = Astro.props;
+const t = useT(locale);
+const used = new Set(all.map((p) => p.data.category));
+const cats = categories.filter((c) => used.has(c));
+const tags = tagIndex(all.map((p) => p.data.tags));
+const isAll = !activeCategory && !activeTag;
+---
+
+<div class="container page">
+  <header class="page-head">
+    <h1>{title}</h1>
+    {intro && <p class="intro">{intro}</p>}
+    {all.length > 0 && (
+      <p>
+        <a class="search-link" href={localePath(locale, "/search/")}>
+          <PixelIcon name="search" />
+          {t("blog.searchLink")}
+        </a>
+      </p>
+    )}
+  </header>
+
+  {all.length === 0 ? (
+    <p class="empty">{t("blog.empty")}</p>
+  ) : (
+    <>
+      <nav class="filters" aria-label={t("blog.filters")}>
+        <div>
+          <h2 class="filter-title">{t("blog.categories")}</h2>
+          <ul role="list" class="cluster chips">
+            <li>
+              <TagChip href={localePath(locale, "/blog/")} active={isAll}>
+                {t("blog.all")}
+              </TagChip>
+            </li>
+            {cats.map((c) => (
+              <li>
+                <TagChip
+                  href={localePath(locale, `/blog/category/${categorySlug(c)}/`)}
+                  active={activeCategory === c}
+                >
+                  {c}
+                </TagChip>
+              </li>
+            ))}
+          </ul>
+        </div>
+        {tags.length > 0 && (
+          <div>
+            <h2 class="filter-title">{t("blog.tags")}</h2>
+            <ul role="list" class="cluster chips">
+              {tags.map((x) => (
+                <li>
+                  <TagChip
+                    href={localePath(locale, `/blog/tag/${x.slug}/`)}
+                    active={activeTag === x.slug}
+                  >
+                    #{x.name}
+                  </TagChip>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </nav>
+
+      <div class="posts">
+        {page.data.map((post) => (
+          <PostRow post={post} locale={locale} headingLevel={2} />
+        ))}
+      </div>
+      <Pagination page={page} locale={locale} />
+    </>
+  )}
+</div>
+
+<style>
+  .page {
+    padding-block: var(--space-7) var(--space-8);
+  }
+  .page-head {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .intro,
+  .empty {
+    max-inline-size: var(--measure);
+    color: var(--text-muted);
+  }
+  .empty {
+    margin-block-start: var(--space-6);
+  }
+  .search-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    min-block-size: 44px;
+  }
+  .filters {
+    display: grid;
+    gap: var(--space-4);
+    margin-block: var(--space-6) var(--space-4);
+  }
+  .filter-title {
+    margin-block-end: var(--space-2);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .chips {
+    --cluster-gap: var(--space-2);
+  }
+</style>

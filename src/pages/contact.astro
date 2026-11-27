@@ -1,0 +1,358 @@
+---
+/**
+ * Contact: a form that works without JS, rendered on demand by the Worker.
+ * POST → honeypot, minimum fill time (signed timestamp), server validation with per-field
+ * errors → Resend → redirect to ?sent=1 (so a reload can't send twice).
+ */
+export const prerender = false;
+
+import { env } from "cloudflare:workers";
+import { getEntry, render } from "astro:content";
+import Avatar from "@/components/Avatar.astro";
+import Callout from "@/components/Callout.astro";
+import Panel from "@/components/Panel.astro";
+import PixelButton from "@/components/PixelButton.astro";
+import PixelIcon from "@/components/PixelIcon.astro";
+import { site, socialLinks } from "@/config/site.ts";
+import { localePath, type UiKey, useT } from "@/i18n/index.ts";
+import Base from "@/layouts/Base.astro";
+import {
+  checkToken,
+  type ContactFields,
+  type FieldErrors,
+  issueToken,
+  readFields,
+  sendMail,
+  validate,
+} from "@/lib/contact.ts";
+
+const locale = "en";
+const t = useT(locale);
+const entry = await getEntry("contact", locale);
+if (!entry) throw new Error(`src/content/contact/${locale}.md is missing`);
+const { Content } = await render(entry);
+
+const secret = env.CONTACT_SECRET || env.RESEND_API_KEY || "dev-only-secret";
+let fields: ContactFields = { name: "", email: "", message: "" };
+let errors: FieldErrors = {};
+let formError: UiKey | undefined;
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  fields = readFields(form);
+  if (String(form.get("website") ?? "") !== "") {
+    // honeypot filled: pretend it worked, send nothing
+    return Astro.redirect(`${localePath(locale, "/contact/")}?sent=1`, 303);
+  }
+  const check = await checkToken(String(form.get("t") ?? ""), secret);
+  errors = validate(fields);
+  if (check === "tooFast") formError = "contact.err.tooFast";
+  else if (check !== "ok") formError = "contact.err.expired";
+  if (!formError && Object.keys(errors).length === 0) {
+    let sent = false;
+    try {
+      sent = await sendMail(env, fields, site.name);
+    } catch {
+      sent = false;
+    }
+    if (sent) return Astro.redirect(`${localePath(locale, "/contact/")}?sent=1`, 303);
+    formError = "contact.err.send";
+  }
+  Astro.response.status = 400;
+}
+
+const sent = Astro.url.searchParams.get("sent") === "1";
+const token = await issueToken(secret);
+const hasErrors = Boolean(formError) || Object.keys(errors).length > 0;
+const err = (k: keyof ContactFields) => errors[k] && t(errors[k]);
+const socials = socialLinks();
+Astro.response.headers.set("Cache-Control", "no-store");
+---
+
+<Base title={entry.data.title} description={entry.data.description} locale={locale}>
+  <div class="container page">
+    <header class="head">
+      <Avatar size={128} framed expression="smile" blink={false} alt={t("contact.portraitAlt")} />
+      <div class="intro">
+        <h1>{entry.data.title}</h1>
+        <div class="prose">
+          <Content />
+        </div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <section aria-labelledby="form-title" class="form-col">
+        <h2 id="form-title">{t("contact.formTitle")}</h2>
+
+        {sent && (
+          <Callout type="success" role="status" label={t("contact.success")} locale={locale}>
+            <p>{t("contact.successText")}</p>
+          </Callout>
+        )}
+
+        {hasErrors && (
+          <div class="summary" role="alert" tabindex="-1" id="errors">
+            <p>
+              <strong>{formError ? t(formError) : t("contact.errorSummary")}</strong>
+            </p>
+            {Object.keys(errors).length > 0 && (
+              <ul>
+                {(Object.entries(errors) as [keyof ContactFields, UiKey][]).map(([k, v]) => (
+                  <li>
+                    <a href={`#${k}`}>{t(v)}</a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
+        <form method="post" action={localePath(locale, "/contact/")} novalidate class="form">
+          <input type="hidden" name="t" value={token} />
+          <div class="trap" aria-hidden="true">
+            <label for="website">{t("contact.honeypot")}</label>
+            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label for="name">{t("contact.name")}</label>
+            {err("name") && (
+              <p class="error" id="name-error">
+                {err("name")}
+              </p>
+            )}
+            <input
+              id="name"
+              name="name"
+              type="text"
+              autocomplete="name"
+              required
+              maxlength="100"
+              value={fields.name}
+              aria-invalid={errors.name ? "true" : undefined}
+              aria-describedby={errors.name ? "name-error" : undefined}
+            />
+          </div>
+          <div class="field">
+            <label for="email">{t("contact.email")}</label>
+            {err("email") && (
+              <p class="error" id="email-error">
+                {err("email")}
+              </p>
+            )}
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              required
+              maxlength="254"
+              dir="ltr"
+              value={fields.email}
+              aria-invalid={errors.email ? "true" : undefined}
+              aria-describedby={errors.email ? "email-error" : undefined}
+            />
+          </div>
+          <div class="field">
+            <label for="message">{t("contact.message")}</label>
+            {err("message") && (
+              <p class="error" id="message-error">
+                {err("message")}
+              </p>
+            )}
+            <textarea
+              id="message"
+              name="message"
+              rows="7"
+              required
+              maxlength="5000"
+              aria-invalid={errors.message ? "true" : undefined}
+              aria-describedby={errors.message ? "message-error" : undefined}
+            >{fields.message}</textarea>
+          </div>
+          <p class="privacy">
+            <a href={localePath(locale, "/privacy/")}>{t("contact.privacy")}</a>
+          </p>
+          <PixelButton type="submit" iconEnd="arrow">
+            {t("contact.send")}
+          </PixelButton>
+        </form>
+      </section>
+
+      <aside class="side">
+        {socials.length > 0 && (
+          <Panel as="section" aria-labelledby="elsewhere">
+            <h2 id="elsewhere">{t("contact.elsewhere")}</h2>
+            <ul role="list" class="socials">
+              {socials.map((s) => (
+                <li>
+                  <a
+                    class="marker"
+                    href={s.href}
+                    target={s.external ? "_blank" : undefined}
+                    rel={s.external ? "me noopener noreferrer" : "me"}
+                  >
+                    <PixelIcon name={s.key === "email" ? "mail" : s.key} />
+                    {t(`social.${s.key}`)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        )}
+        <section aria-labelledby="faq" class="faq">
+          <h2 id="faq">{t("contact.faq")}</h2>
+          {entry.data.faq.map((item) => (
+            <details>
+              <summary>{item.question}</summary>
+              <p>{item.answer}</p>
+            </details>
+          ))}
+        </section>
+      </aside>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .page {
+    display: grid;
+    gap: var(--space-7);
+    padding-block: var(--space-7) var(--space-8);
+  }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-5) var(--space-6);
+  }
+  .intro {
+    display: grid;
+    gap: var(--space-3);
+    flex: 1 1 20rem;
+  }
+  .layout {
+    display: grid;
+    gap: var(--space-7);
+    align-items: start;
+  }
+  @media (min-width: 60rem) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr) 22rem;
+    }
+  }
+  .form-col {
+    display: grid;
+    gap: var(--space-5);
+    max-inline-size: 40rem;
+  }
+  h2 {
+    font-size: 0.875rem;
+  }
+  .summary {
+    padding: var(--space-4) var(--space-5);
+    border: 2px solid var(--danger);
+    border-inline-start-width: 8px;
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .summary ul {
+    margin-block-start: var(--space-2);
+    padding-inline-start: 1.2em;
+  }
+  .summary a {
+    color: var(--link);
+  }
+  .form {
+    display: grid;
+    gap: var(--space-5);
+    justify-items: start;
+  }
+  .field {
+    display: grid;
+    gap: var(--space-2);
+    inline-size: 100%;
+  }
+  label {
+    font-weight: 600;
+  }
+  input,
+  textarea {
+    inline-size: 100%;
+    min-block-size: 48px;
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface);
+    color: var(--text);
+    border: 2px solid var(--rule);
+    border-radius: 3px;
+    font: inherit;
+  }
+  textarea {
+    resize: vertical;
+    line-height: 1.6;
+  }
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid var(--marker);
+    outline-offset: 2px;
+  }
+  [aria-invalid="true"] {
+    border-color: var(--danger);
+    border-inline-start-width: 6px;
+  }
+  .error {
+    color: var(--danger);
+    font-weight: 600;
+    font-size: 0.9375rem;
+  }
+  .trap {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .privacy {
+    font-size: 0.9375rem;
+    color: var(--text-muted);
+  }
+  .side {
+    display: grid;
+    gap: var(--space-6);
+  }
+  .socials {
+    display: grid;
+    gap: var(--space-2);
+    margin-block-start: var(--space-3);
+  }
+  .socials a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    min-block-size: 44px;
+  }
+  .faq {
+    display: grid;
+    gap: var(--space-3);
+  }
+  details {
+    padding: var(--space-3) var(--space-4);
+    border: 2px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  summary {
+    min-block-size: 32px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  summary:focus-visible {
+    outline: 3px solid var(--marker);
+    outline-offset: 4px;
+  }
+  details p {
+    margin-block-start: var(--space-2);
+    color: var(--text-muted);
+  }
+</style>

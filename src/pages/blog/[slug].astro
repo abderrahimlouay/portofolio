@@ -1,0 +1,265 @@
+---
+/**
+ * An article: header with meta and share bar, optional cover, table of contents for long
+ * posts, the MDX body (Callout and Figure available without imports), share bar again,
+ * previous / next, related posts and optional comments.
+ */
+import { Image } from "astro:assets";
+import { render } from "astro:content";
+import Breadcrumbs from "@/components/Breadcrumbs.astro";
+import Callout from "@/components/Callout.astro";
+import Comments from "@/components/Comments.astro";
+import Figure from "@/components/Figure.astro";
+import NewBadge from "@/components/NewBadge.astro";
+import PostRow from "@/components/PostRow.astro";
+import PrevNext from "@/components/PrevNext.astro";
+import ShareBar from "@/components/ShareBar.astro";
+import TagChip from "@/components/TagChip.astro";
+import Toc from "@/components/Toc.astro";
+import { site } from "@/config/site.ts";
+import { formatDate, localePath, useT, useTn } from "@/i18n/index.ts";
+import Base from "@/layouts/Base.astro";
+import { categorySlug, relatedPosts, tagSlug, tocHeadings } from "@/lib/blog.ts";
+import { getPosts, minutesOf, type Post, postHref, slugOf } from "@/lib/content.ts";
+import { neighbours } from "@/lib/tech.ts";
+
+export async function getStaticPaths() {
+  const posts = await getPosts("en"); // newest first
+  return posts.map((post, i) => {
+    const { prev: newer, next: older } = neighbours(posts, i);
+    return { params: { slug: slugOf(post) }, props: { post, newer, older, all: posts } };
+  });
+}
+
+interface Props {
+  post: Post;
+  newer?: Post;
+  older?: Post;
+  all: Post[];
+}
+const { post, newer, older, all } = Astro.props;
+const locale = "en";
+const t = useT(locale);
+const tn = useTn(locale);
+const { data } = post;
+const { Content, headings } = await render(post);
+const toc = tocHeadings(headings);
+const related = relatedPosts(post, all);
+const path = postHref(locale, post);
+const url = new URL(path, Astro.site).href;
+const link = (p?: Post) => p && { href: postHref(locale, p), title: p.data.title };
+const ld = {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: data.title,
+  description: data.description,
+  url,
+  datePublished: data.date.toISOString(),
+  ...(data.updated ? { dateModified: data.updated.toISOString() } : {}),
+  inLanguage: locale,
+  keywords: data.tags.join(", "),
+  articleSection: data.category,
+  image: new URL(`/og/blog/${slugOf(post)}.png`, Astro.site).href,
+  author: { "@type": "Person", "@id": new URL("/#person", Astro.site).href, name: site.name },
+};
+---
+
+<Base
+  title={data.title}
+  description={data.description}
+  locale={locale}
+  type="article"
+  image={`/og/blog/${slugOf(post)}.png`}
+  jsonLd={ld}
+>
+  <article class="container article" data-pagefind-body>
+    <Breadcrumbs
+      locale={locale}
+      items={[
+        { label: t("nav.home"), href: localePath(locale, "/") },
+        { label: t("nav.blog"), href: localePath(locale, "/blog/") },
+        { label: data.title },
+      ]}
+    />
+
+    <header class="head">
+      <p class="meta" data-pagefind-ignore>
+        <a href={localePath(locale, `/blog/category/${categorySlug(data.category)}/`)}>
+          {data.category}
+        </a>
+        <span aria-hidden="true">·</span>
+        <time datetime={data.date.toISOString()}>{formatDate(locale, data.date, "long")}</time>
+        <span aria-hidden="true">·</span>
+        <span>{tn("count.minutes", minutesOf(post))}</span>
+        <NewBadge date={data.date} locale={locale} />
+      </p>
+      <h1>{data.title}</h1>
+      <p class="lead">{data.description}</p>
+      {data.updated && (
+        <p class="updated">
+          <time datetime={data.updated.toISOString()}>
+            {t("blog.updated", { date: formatDate(locale, data.updated, "long") })}
+          </time>
+        </p>
+      )}
+      {data.tags.length > 0 && (
+        <ul role="list" class="cluster tags" data-pagefind-ignore>
+          {data.tags.map((tag) => (
+            <li>
+              <TagChip href={localePath(locale, `/blog/tag/${tagSlug(tag)}/`)}>#{tag}</TagChip>
+            </li>
+          ))}
+        </ul>
+      )}
+      <ShareBar url={url} title={data.title} locale={locale} />
+    </header>
+
+    {data.cover && (
+      <Image
+        class="cover"
+        src={data.cover}
+        alt={data.coverAlt ?? ""}
+        widths={[640, 1280]}
+        sizes="(min-width: 72rem) 70rem, 100vw"
+        loading="eager"
+      />
+    )}
+
+    <div class:list={["layout", { "has-toc": toc.length > 0 }]}>
+      {toc.length > 0 && <Toc headings={toc} locale={locale} />}
+      <div
+        class="prose body"
+        data-code-strings
+        data-copy={t("code.copy")}
+        data-copied={t("code.copied")}
+      >
+        <Content components={{ Callout, Figure }} />
+      </div>
+    </div>
+
+    <footer class="foot" data-pagefind-ignore>
+      <ShareBar url={url} title={data.title} locale={locale} />
+      <PrevNext
+        label={t("blog.pager")}
+        prev={link(older)}
+        next={link(newer)}
+        prevLabel={t("blog.prev")}
+        nextLabel={t("blog.next")}
+      />
+      {related.length > 0 && (
+        <section aria-labelledby="related">
+          <h2 id="related">{t("blog.related")}</h2>
+          {related.map((p) => (
+            <PostRow post={p} locale={locale} headingLevel={3} />
+          ))}
+        </section>
+      )}
+      <Comments locale={locale} />
+    </footer>
+  </article>
+</Base>
+
+<script>
+  // Copy buttons for code blocks (the code stays selectable without JS).
+  const strings = document.querySelector<HTMLElement>("[data-code-strings]")?.dataset;
+  for (const pre of document.querySelectorAll<HTMLPreElement>(".prose pre")) {
+    if (!navigator.clipboard) break;
+    const wrap = document.createElement("div");
+    wrap.className = "code-block";
+    pre.replaceWith(wrap);
+    wrap.append(pre);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "copy-code";
+    btn.textContent = strings?.copy ?? "Copy";
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(pre.querySelector("code")?.innerText ?? pre.innerText);
+        btn.textContent = strings?.copied ?? "Copied!";
+        setTimeout(() => (btn.textContent = strings?.copy ?? "Copy"), 2000);
+      } catch {
+        /* clipboard blocked: the code can still be selected by hand */
+      }
+    });
+    wrap.prepend(btn);
+  }
+</script>
+
+<style>
+  .article {
+    display: grid;
+    gap: var(--space-6);
+    padding-block: var(--space-6) var(--space-8);
+  }
+  .head {
+    display: grid;
+    gap: var(--space-4);
+    max-inline-size: var(--measure);
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-muted);
+    font-size: 0.9375rem;
+  }
+  .meta a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 32px;
+  }
+  h1 {
+    line-height: 1.5;
+  }
+  .lead {
+    font-size: 1.1875rem;
+    color: var(--text-muted);
+  }
+  .updated {
+    color: var(--text-muted);
+    font-size: 0.9375rem;
+  }
+  .tags {
+    --cluster-gap: var(--space-2);
+  }
+  .cover {
+    inline-size: 100%;
+    block-size: auto;
+    border: 2px solid var(--rule);
+    border-radius: var(--radius);
+  }
+  .layout {
+    display: grid;
+    gap: var(--space-6);
+    align-items: start;
+  }
+  @media (min-width: 72rem) {
+    .layout.has-toc {
+      grid-template-columns: minmax(0, var(--measure)) 18rem;
+      justify-content: space-between;
+    }
+    .layout.has-toc :global(.toc) {
+      grid-column: 2;
+      grid-row: 1;
+      position: sticky;
+      inset-block-start: var(--space-6);
+      max-block-size: calc(100dvh - 2 * var(--space-6));
+      overflow-y: auto;
+    }
+    .layout.has-toc .body {
+      grid-column: 1;
+      grid-row: 1;
+    }
+  }
+  .foot {
+    display: grid;
+    gap: var(--space-7);
+    max-inline-size: var(--measure);
+  }
+  @media (min-width: 72rem) {
+    .foot {
+      max-inline-size: none;
+    }
+  }
+</style>

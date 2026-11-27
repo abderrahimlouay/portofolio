@@ -19,7 +19,7 @@ const t = useT(locale);
 const { data } = project;
 ---
 
-<Panel as="aside" class="spec" aria-labelledby={headingId}>
+<Panel as="aside" class="spec" aria-labelledby={headingId} data-pagefind-ignore>
   <h2 id={headingId}>{t("projects.details")}</h2>
   <dl>
     {data.role && (

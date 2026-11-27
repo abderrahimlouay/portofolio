@@ -1,0 +1,66 @@
+---
+/**
+ * Table of contents for long articles. A collapsible <details> on small screens, an open
+ * sticky list beside the article on wide ones (the page decides the placement).
+ */
+import { type Locale, useT } from "@/i18n/index.ts";
+import type { Heading } from "@/lib/blog.ts";
+
+interface Props {
+  headings: Heading[];
+  locale: Locale;
+}
+const { headings, locale } = Astro.props;
+const t = useT(locale);
+---
+
+<nav class="toc" aria-labelledby="toc-title" data-pagefind-ignore>
+  <details open>
+    <summary id="toc-title">{t("blog.toc")}</summary>
+    <ol role="list">
+      {headings.map((h) => (
+        <li class:list={[`depth-${h.depth}`]}>
+          <a class="marker" href={`#${h.slug}`}>
+            {h.text}
+          </a>
+        </li>
+      ))}
+    </ol>
+  </details>
+</nav>
+
+<style>
+  .toc {
+    padding: var(--space-4);
+    border: 2px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 0.9375rem;
+  }
+  summary {
+    min-block-size: 32px;
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    line-height: 32px;
+    color: var(--heading);
+    cursor: pointer;
+  }
+  ol {
+    display: grid;
+    gap: var(--space-1);
+    margin-block-start: var(--space-3);
+  }
+  .depth-3 {
+    padding-inline-start: var(--space-4);
+  }
+  a {
+    display: inline-block;
+    padding-block: var(--space-1);
+    color: var(--text);
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--link);
+    text-decoration: underline;
+  }
+</style>
