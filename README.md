@@ -36,15 +36,24 @@ The portrait is a 64×64 text grid: `avatar/grid-neutral.txt`, one character per
 `avatar/palette.json` (`.` is transparent). Expressions are **overlays** of the same size where `.`
 keeps the neutral pixel, so editing the neutral face updates every expression:
 
-| File                          | Used for                          |
-| :---------------------------- | :-------------------------------- |
-| `avatar/overlay-smile.txt`    | contact page                      |
-| `avatar/overlay-puzzled.txt`  | 404 page                          |
-| `avatar/overlay-blink.txt`    | the blink every few seconds       |
+| File                         | Used for                    |
+| :--------------------------- | :-------------------------- |
+| `avatar/overlay-smile.txt`   | contact page                |
+| `avatar/overlay-puzzled.txt` | 404 page                    |
+| `avatar/overlay-blink.txt`   | the blink every few seconds |
 
 `pnpm gen` (also run before dev, build and check) regenerates the inline SVG data, PNGs at 1×/4×/8×
 (`public/avatar/`), the favicons, the apple-touch icon and the default social image
 (`public/og/default.png`). Generated files are git-ignored.
+
+## Edit projects and the About page
+
+- **Projects:** one Markdown file per project in `src/content/projects/en/`. The body is the
+  overview; the case-study sections come from frontmatter (`role`, `duration`, `features`,
+  `challenge`, `solution`, `architecture`, `learned`, `screenshots`, `repoUrl`, `demoUrl`).
+  Empty fields are simply not shown. `icon` must be one of the names in `icons/`.
+- **About:** `src/content/about/en.md`. The body is the bio; skills, tools, highlights and the
+  timeline are lists in the frontmatter.
 
 ## Drafts
 

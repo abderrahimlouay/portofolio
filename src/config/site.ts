@@ -17,4 +17,3 @@ export const site = {
   /** Days a post or project shows the "New" badge. */
   newForDays: 14,
 } as const;
-

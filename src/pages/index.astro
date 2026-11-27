@@ -14,6 +14,7 @@ import { localePath, useT } from "@/i18n/index.ts";
 import Base from "@/layouts/Base.astro";
 import { getPosts, getProjects, toUpdates } from "@/lib/content.ts";
 import { latestUpdates } from "@/lib/updates.ts";
+import { personLd } from "@/lib/jsonld.ts";
 
 const locale = "en";
 const t = useT(locale);
@@ -24,7 +25,7 @@ const updates = toUpdates(locale, projects, posts);
 const latest = latestUpdates(updates.projects, updates.posts, 3);
 ---
 
-<Base description={t("site.tagline")} locale={locale}>
+<Base description={t("site.tagline")} locale={locale} jsonLd={personLd(Astro.site)}>
   <SunsetHero>
     <Panel padding="lg" class="hero">
       <Avatar size={192} framed alt={t("home.portraitAlt")} class="portrait" />
@@ -39,13 +40,11 @@ const latest = latestUpdates(updates.projects, updates.posts, 3);
           <PixelButton href={localePath(locale, "/blog/")} variant="secondary">
             {t("home.readBlog")}
           </PixelButton>
-          {
-            hasCv() && (
-              <PixelButton href={site.cv} variant="ghost" icon="download" download>
-                {t("home.downloadCv")}
-              </PixelButton>
-            )
-          }
+          {hasCv() && (
+            <PixelButton href={site.cv} variant="ghost" icon="download" download>
+              {t("home.downloadCv")}
+            </PixelButton>
+          )}
         </div>
       </div>
     </Panel>
@@ -67,33 +66,29 @@ const latest = latestUpdates(updates.projects, updates.posts, 3);
         linkLabel={t("home.allProjects")}
       />
       <ul role="list" class="cards">
-        {
-          featured.map((project) => (
-            <li>
-              <ProjectCard project={project} locale={locale} />
-            </li>
-          ))
-        }
+        {featured.map((project) => (
+          <li>
+            <ProjectCard project={project} locale={locale} />
+          </li>
+        ))}
       </ul>
     </section>
 
-    {
-      posts.length > 0 && (
-        <section aria-labelledby="latest-posts">
-          <SectionHeading
-            id="latest-posts"
-            title={t("home.latestPosts")}
-            linkHref={localePath(locale, "/blog/")}
-            linkLabel={t("home.allPosts")}
-          />
-          <div class="posts">
-            {posts.slice(0, 3).map((post) => (
-              <PostRow post={post} locale={locale} />
-            ))}
-          </div>
-        </section>
-      )
-    }
+    {posts.length > 0 && (
+      <section aria-labelledby="latest-posts">
+        <SectionHeading
+          id="latest-posts"
+          title={t("home.latestPosts")}
+          linkHref={localePath(locale, "/blog/")}
+          linkLabel={t("home.allPosts")}
+        />
+        <div class="posts">
+          {posts.slice(0, 3).map((post) => (
+            <PostRow post={post} locale={locale} />
+          ))}
+        </div>
+      </section>
+    )}
 
     <Panel as="section" padding="lg" class="cta reveal" aria-labelledby="cta">
       <h2 id="cta">{t("home.ctaTitle")}</h2>

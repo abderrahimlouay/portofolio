@@ -14,23 +14,21 @@ const t = useT(locale);
 ---
 
 <ol role="list" class="updates">
-  {
-    items.map((item) => (
-      <li class="update">
-        <div class="meta">
-          <Badge tone={item.kind === "project" ? "navy" : "gold"}>{t(`kind.${item.kind}`)}</Badge>
-          <time datetime={item.date.toISOString()}>{formatDate(locale, item.date)}</time>
-          <NewBadge date={item.date} locale={locale} />
-        </div>
-        <h3 class="title">
-          <a class="marker" href={item.href}>
-            {item.title}
-          </a>
-        </h3>
-        <p class="summary">{item.summary}</p>
-      </li>
-    ))
-  }
+  {items.map((item) => (
+    <li class="update">
+      <div class="meta">
+        <Badge tone={item.kind === "project" ? "navy" : "gold"}>{t(`kind.${item.kind}`)}</Badge>
+        <time datetime={item.date.toISOString()}>{formatDate(locale, item.date)}</time>
+        <NewBadge date={item.date} locale={locale} />
+      </div>
+      <h3 class="title">
+        <a class="marker" href={item.href}>
+          {item.title}
+        </a>
+      </h3>
+      <p class="summary">{item.summary}</p>
+    </li>
+  ))}
 </ol>
 
 <style>

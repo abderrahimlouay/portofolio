@@ -22,7 +22,9 @@ const { layers } = coverPattern(seed);
   shape-rendering="crispEdges"
   aria-hidden="true"
 >
-  {layers.map(([fill, d]) => <path fill={fill} d={d} />)}
+  {layers.map(([fill, d]) => (
+    <path fill={fill} d={d} />
+  ))}
   <rect x="14" y="3.5" width="20" height="20" fill="#0b0b1a" opacity="0.55"></rect>
   <path transform="translate(17 6.5)" fill="#0b0b1a" d={iconPath}></path>
   <path transform="translate(16 5.5)" fill="#ffeec8" d={iconPath}></path>

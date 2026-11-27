@@ -21,14 +21,12 @@ const facts = [
 
 <section class="facts" aria-label={t("home.facts")}>
   <ul role="list" class="container cluster">
-    {
-      facts.map((f) => (
-        <li>
-          <PixelIcon name={f.icon} size={20} />
-          {f.text}
-        </li>
-      ))
-    }
+    {facts.map((f) => (
+      <li>
+        <PixelIcon name={f.icon} size={20} />
+        {f.text}
+      </li>
+    ))}
   </ul>
 </section>
 

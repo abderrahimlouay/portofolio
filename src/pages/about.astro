@@ -1,0 +1,189 @@
+---
+/**
+ * About: portrait and bio, skills (grouped chips, no ratings), tools, highlights and a timeline.
+ * All content comes from src/content/about/<lang>.md.
+ */
+import { getEntry, render } from "astro:content";
+import Avatar from "@/components/Avatar.astro";
+import Panel from "@/components/Panel.astro";
+import PixelButton from "@/components/PixelButton.astro";
+import PixelIcon from "@/components/PixelIcon.astro";
+import SectionHeading from "@/components/SectionHeading.astro";
+import TagChip from "@/components/TagChip.astro";
+import Timeline from "@/components/Timeline.astro";
+import { site } from "@/config/site.ts";
+import { localePath, useT } from "@/i18n/index.ts";
+import Base from "@/layouts/Base.astro";
+import { hasCv } from "@/lib/files.ts";
+import { personLd } from "@/lib/jsonld.ts";
+
+const locale = "en";
+const t = useT(locale);
+const entry = await getEntry("about", locale);
+if (!entry) throw new Error(`src/content/about/${locale}.md is missing`);
+const { data } = entry;
+const { Content } = await render(entry);
+const href = (h: string) => (h.startsWith("/") ? localePath(locale, h) : h);
+---
+
+<Base
+  title={data.title}
+  description={data.description}
+  locale={locale}
+  jsonLd={personLd(Astro.site)}
+>
+  <div class="container about">
+    <header class="intro">
+      <Avatar size={256} framed expression="smile" alt={t("about.portraitAlt")} class="portrait" />
+      <div class="bio">
+        <h1>{data.title}</h1>
+        <div class="prose">
+          <Content />
+        </div>
+        {hasCv() && (
+          <PixelButton href={site.cv} icon="download" download>
+            {t("home.downloadCv")}
+          </PixelButton>
+        )}
+      </div>
+    </header>
+
+    <section aria-labelledby="skills">
+      <SectionHeading id="skills" title={t("about.skills")} />
+      <ul role="list" class="grid">
+        {data.skills.map((group) => (
+          <li>
+            <Panel class="skill reveal">
+              <h3>
+                <PixelIcon name={group.icon} size={24} />
+                {group.group}
+              </h3>
+              <ul role="list" class="cluster chips">
+                {group.items.map((item) => (
+                  <li>
+                    <TagChip>{item}</TagChip>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="tools">
+      <SectionHeading id="tools" title={t("about.tools")} />
+      <ul role="list" class="tools">
+        {data.tools.map((tool) => (
+          <li>
+            <span class="tool-icon">
+              <PixelIcon name={tool.icon} size={32} />
+            </span>
+            <div>
+              <p class="tool-name">{tool.name}</p>
+              {tool.note && <p class="tool-note">{tool.note}</p>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="highlights">
+      <SectionHeading id="highlights" title={t("about.highlights")} />
+      <ul role="list" class="grid">
+        {data.highlights.map((h) => (
+          <li>
+            <Panel class="highlight reveal">
+              <PixelIcon name={h.icon} size={32} class="hl-icon" />
+              <h3>{h.href ? <a href={href(h.href)}>{h.title}</a> : h.title}</h3>
+              <p class="muted">{h.text}</p>
+            </Panel>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="timeline">
+      <SectionHeading id="timeline" title={t("about.timeline")} />
+      <Timeline items={data.timeline} locale={locale} />
+    </section>
+  </div>
+</Base>
+
+<style>
+  .about {
+    display: grid;
+    gap: var(--space-8);
+    padding-block: var(--space-7) var(--space-8);
+  }
+  .intro {
+    display: grid;
+    gap: var(--space-6);
+    align-items: start;
+  }
+  @media (min-width: 48rem) {
+    .intro {
+      grid-template-columns: auto 1fr;
+    }
+  }
+  .intro :global(.portrait) {
+    justify-self: center;
+  }
+  .bio {
+    display: grid;
+    gap: var(--space-5);
+    justify-items: start;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    gap: var(--space-5);
+  }
+  .grid > li {
+    display: grid;
+  }
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: 0.75rem;
+    line-height: 1.6;
+  }
+  .chips {
+    --cluster-gap: var(--space-2);
+  }
+  .tools {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    gap: var(--space-5);
+  }
+  .tools > li {
+    display: flex;
+    gap: var(--space-4);
+    align-items: flex-start;
+  }
+  .tool-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 56px;
+    block-size: 56px;
+    background: var(--surface);
+    color: var(--heading);
+    border: 2px solid var(--rule);
+    border-radius: var(--radius);
+  }
+  .tool-name {
+    font-weight: 600;
+  }
+  .tool-note {
+    color: var(--text-muted);
+    font-size: 1rem;
+  }
+  .highlight :global(.hl-icon) {
+    color: var(--panel-heading);
+  }
+  .highlight h3 a {
+    color: var(--panel-link);
+  }
+</style>

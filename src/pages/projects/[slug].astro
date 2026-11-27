@@ -1,0 +1,297 @@
+---
+/**
+ * Project case study: summary and links, a spec table, then overview, key features,
+ * challenge → solution, architecture, screenshots and what I learned. Sections without
+ * content are left out. The share bar is added in the blog & sharing stage.
+ */
+import { Image } from "astro:assets";
+import { render } from "astro:content";
+import Badge from "@/components/Badge.astro";
+import Breadcrumbs from "@/components/Breadcrumbs.astro";
+import Gallery from "@/components/Gallery.astro";
+import NewBadge from "@/components/NewBadge.astro";
+import Panel from "@/components/Panel.astro";
+import PixelButton from "@/components/PixelButton.astro";
+import PixelCover from "@/components/PixelCover.astro";
+import PixelIcon from "@/components/PixelIcon.astro";
+import PrevNext from "@/components/PrevNext.astro";
+import SpecTable from "@/components/SpecTable.astro";
+import StatusBadge from "@/components/StatusBadge.astro";
+import { localePath, useT } from "@/i18n/index.ts";
+import Base from "@/layouts/Base.astro";
+import { getProjects, type Project, projectHref, slugOf } from "@/lib/content.ts";
+import { creativeWorkLd } from "@/lib/jsonld.ts";
+import { neighbours } from "@/lib/tech.ts";
+
+export async function getStaticPaths() {
+  const projects = await getProjects("en");
+  return projects.map((project, i) => ({
+    params: { slug: slugOf(project) },
+    props: { project, ...neighbours(projects, i) },
+  }));
+}
+
+interface Props {
+  project: Project;
+  prev?: Project;
+  next?: Project;
+}
+const { project, prev, next } = Astro.props;
+const locale = "en";
+const t = useT(locale);
+const { data } = project;
+const { Content } = await render(project);
+const link = (p?: Project) => p && { href: projectHref(locale, p), title: p.data.title };
+const ld = creativeWorkLd(Astro.site, {
+  title: data.title,
+  summary: data.summary,
+  path: projectHref(locale, project),
+  date: data.date,
+  tech: data.tech,
+});
+---
+
+<Base title={data.title} description={data.summary} locale={locale} type="article" jsonLd={ld}>
+  <article class="container case">
+    <Breadcrumbs
+      locale={locale}
+      items={[
+        { label: t("nav.home"), href: localePath(locale, "/") },
+        { label: t("nav.projects"), href: localePath(locale, "/projects/") },
+        { label: data.title },
+      ]}
+    />
+
+    <header class="head">
+      <div class="head-text">
+        <div class="cluster badges">
+          {data.featured && <Badge tone="red">{t("badge.featured")}</Badge>}
+          <StatusBadge status={data.status} locale={locale} />
+          <NewBadge date={data.date} locale={locale} />
+        </div>
+        <h1>{data.title}</h1>
+        <p class="lead">{data.summary}</p>
+        {(data.repoUrl || data.demoUrl) && (
+          <div class="cluster actions">
+            {data.repoUrl && (
+              <PixelButton href={data.repoUrl} icon="github" external>
+                {t("projects.code")}
+              </PixelButton>
+            )}
+            {data.demoUrl && (
+              <PixelButton href={data.demoUrl} icon="external" variant="secondary" external>
+                {t("projects.demo")}
+              </PixelButton>
+            )}
+          </div>
+        )}
+      </div>
+      <Panel padding="none" class="cover">
+        {data.cover ? (
+          <Image
+            src={data.cover}
+            alt={data.coverAlt ?? ""}
+            widths={[480, 960]}
+            sizes="(min-width: 64rem) 28rem, 100vw"
+            loading="eager"
+          />
+        ) : (
+          <PixelCover seed={slugOf(project)} icon={data.icon} />
+        )}
+      </Panel>
+    </header>
+
+    <div class="layout">
+      <SpecTable project={project} locale={locale} headingId="details" />
+
+      <div class="body prose">
+        <section aria-labelledby="overview">
+          <h2 id="overview">{t("projects.overview")}</h2>
+          <Content />
+        </section>
+
+        {data.features.length > 0 && (
+          <section aria-labelledby="features">
+            <h2 id="features">{t("projects.features")}</h2>
+            <ul class="features">
+              {data.features.map((f) => (
+                <li>{f}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {(data.challenge || data.solution) && (
+          <section aria-labelledby="challenge" class="cs">
+            <h2 id="challenge" class="visually-hidden">
+              {t("projects.challenge")} / {t("projects.solution")}
+            </h2>
+            <div class="cs-grid">
+              {data.challenge && (
+                <Panel class="cs-panel">
+                  <h3>{t("projects.challenge")}</h3>
+                  <p>{data.challenge}</p>
+                </Panel>
+              )}
+              {data.challenge && data.solution && (
+                <PixelIcon name="arrow" size={24} class="cs-arrow" />
+              )}
+              {data.solution && (
+                <Panel class="cs-panel">
+                  <h3>{t("projects.solution")}</h3>
+                  <p>{data.solution}</p>
+                </Panel>
+              )}
+            </div>
+          </section>
+        )}
+
+        {data.architecture && (
+          <section aria-labelledby="architecture">
+            <h2 id="architecture">{t("projects.architecture")}</h2>
+            <p class="architecture">{data.architecture}</p>
+          </section>
+        )}
+
+        {data.screenshots.length > 0 && (
+          <section aria-labelledby="screenshots">
+            <h2 id="screenshots">{t("projects.screenshots")}</h2>
+            <Gallery shots={data.screenshots} />
+          </section>
+        )}
+
+        {data.learned.length > 0 && (
+          <section aria-labelledby="learned">
+            <h2 id="learned">{t("projects.learned")}</h2>
+            <ul>
+              {data.learned.map((x) => (
+                <li>{x}</li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+    </div>
+
+    <PrevNext
+      label={t("projects.pager")}
+      prev={link(prev)}
+      next={link(next)}
+      prevLabel={t("projects.prev")}
+      nextLabel={t("projects.next")}
+    />
+  </article>
+</Base>
+
+<style>
+  .case {
+    display: grid;
+    gap: var(--space-7);
+    padding-block: var(--space-6) var(--space-8);
+  }
+  .head {
+    display: grid;
+    gap: var(--space-6);
+    align-items: center;
+  }
+  @media (min-width: 56rem) {
+    .head {
+      grid-template-columns: 1fr minmax(0, 28rem);
+    }
+  }
+  .head-text {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .badges {
+    --cluster-gap: var(--space-2);
+  }
+  h1 {
+    line-height: 1.5;
+  }
+  .lead {
+    max-inline-size: 60ch;
+    font-size: 1.1875rem;
+    color: var(--text-muted);
+  }
+  .actions {
+    --cluster-gap: var(--space-4);
+    margin-block-start: var(--space-2);
+  }
+  .head :global(.cover) {
+    overflow: hidden;
+  }
+  .head :global(.cover img) {
+    inline-size: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+  .layout {
+    display: grid;
+    gap: var(--space-7);
+    align-items: start;
+  }
+  @media (min-width: 64rem) {
+    .layout {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+    .layout :global(.spec) {
+      grid-column: 2;
+      grid-row: 1;
+      position: sticky;
+      inset-block-start: var(--space-6);
+    }
+    .body {
+      grid-column: 1;
+      grid-row: 1;
+    }
+  }
+  .body > section:first-child > h2 {
+    margin-block-start: 0;
+  }
+  .features li::marker {
+    content: "■  ";
+    font-size: 0.75em;
+  }
+  .cs-grid {
+    display: grid;
+    gap: var(--space-4);
+    align-items: stretch;
+  }
+  @media (min-width: 40rem) {
+    .cs-grid {
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+    }
+  }
+  .cs-grid :global(.cs-panel) {
+    align-self: stretch;
+  }
+  .cs-grid h3 {
+    margin-block-start: 0;
+    font-size: 0.75rem;
+  }
+  .cs-grid :global(.cs-arrow) {
+    justify-self: center;
+    color: var(--heading);
+    rotate: 90deg;
+  }
+  @media (min-width: 40rem) {
+    .cs-grid :global(.cs-arrow) {
+      rotate: none;
+    }
+    :global([dir="rtl"]) .cs-grid :global(.cs-arrow) {
+      scale: -1 1;
+    }
+  }
+  .architecture {
+    padding: var(--space-4) var(--space-5);
+    background: var(--code-bg);
+    color: var(--code-text);
+    border: 2px solid var(--rule);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    line-height: 1.7;
+  }
+</style>

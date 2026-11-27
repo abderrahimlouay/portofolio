@@ -1,0 +1,146 @@
+---
+/**
+ * All projects as cards, featured first. The tech filter is a small enhancement: without JS
+ * the bar stays hidden and every project is listed. With JS, picking a chip hides the other
+ * cards, updates the count for screen readers and keeps the choice in the URL (?tech=go).
+ */
+import ProjectCard from "@/components/ProjectCard.astro";
+import TagChip from "@/components/TagChip.astro";
+import { useT } from "@/i18n/index.ts";
+import Base from "@/layouts/Base.astro";
+import { getProjects } from "@/lib/content.ts";
+import { techIndex, techSlug } from "@/lib/tech.ts";
+
+const locale = "en";
+const t = useT(locale);
+const projects = await getProjects(locale);
+const techs = techIndex(projects.map((p) => p.data.tech));
+const total = projects.length;
+---
+
+<Base title={t("projects.title")} description={t("projects.intro")} locale={locale}>
+  <div class="container page">
+    <header class="page-head">
+      <h1>{t("projects.title")}</h1>
+      <p class="intro">{t("projects.intro")}</p>
+    </header>
+
+    <div class="filter" data-filter hidden>
+      <p id="filter-label" class="filter-label">
+        {t("projects.filter")}
+      </p>
+      <ul role="list" class="cluster chips" aria-labelledby="filter-label">
+        <li>
+          <TagChip toggle active data-tech="">
+            {t("projects.filterAll")}
+          </TagChip>
+        </li>
+        {techs.map((x) => (
+          <li>
+            <TagChip toggle data-tech={x.slug}>
+              {x.name}
+            </TagChip>
+          </li>
+        ))}
+      </ul>
+      <p
+        class="status"
+        role="status"
+        data-template={t("projects.showing")}
+        data-total={String(total)}
+      ></p>
+    </div>
+
+    <ul role="list" class="cards">
+      {projects.map((project) => (
+        <li data-techs={project.data.tech.map(techSlug).join(" ")}>
+          <ProjectCard project={project} locale={locale} headingLevel={2} />
+        </li>
+      ))}
+    </ul>
+  </div>
+</Base>
+
+<script>
+  const bar = document.querySelector<HTMLElement>("[data-filter]");
+  const status = bar?.querySelector<HTMLElement>("[role=status]");
+  const buttons = [...(bar?.querySelectorAll<HTMLButtonElement>("button[data-tech]") ?? [])];
+  const cards = [...document.querySelectorAll<HTMLElement>("li[data-techs]")];
+
+  function apply(tech: string, announce: boolean) {
+    let shown = 0;
+    for (const card of cards) {
+      const match = !tech || card.dataset.techs!.split(" ").includes(tech);
+      card.hidden = !match;
+      if (match) shown++;
+    }
+    for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.tech === tech));
+    if (status && announce) {
+      status.textContent = status.dataset
+        .template!.replace("{shown}", String(shown))
+        .replace("{total}", status.dataset.total!);
+    }
+  }
+
+  if (bar && buttons.length) {
+    bar.hidden = false;
+    const fromUrl = new URLSearchParams(location.search).get("tech") ?? "";
+    const known = buttons.some((b) => b.dataset.tech === fromUrl);
+    apply(known ? fromUrl : "", known && fromUrl !== "");
+    bar.addEventListener("click", (e) => {
+      const b = (e.target as Element).closest<HTMLButtonElement>("button[data-tech]");
+      if (!b) return;
+      const tech = b.dataset.tech!;
+      apply(tech, true);
+      const url = new URL(location.href);
+      if (tech) url.searchParams.set("tech", tech);
+      else url.searchParams.delete("tech");
+      history.replaceState(null, "", url);
+    });
+  }
+</script>
+
+<style>
+  .page {
+    padding-block: var(--space-7) var(--space-8);
+  }
+  .page-head {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .intro {
+    max-inline-size: var(--measure);
+    color: var(--text-muted);
+  }
+  .filter {
+    display: grid;
+    gap: var(--space-3);
+    margin-block-start: var(--space-6);
+  }
+  .filter[hidden] {
+    display: none;
+  }
+  .filter-label {
+    font-weight: 600;
+  }
+  .chips {
+    --cluster-gap: var(--space-2);
+  }
+  .status {
+    min-block-size: 1.7em;
+    color: var(--text-muted);
+    font-size: 0.9375rem;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: var(--space-5);
+    margin-block-start: var(--space-6);
+  }
+  .cards > li {
+    display: grid;
+  }
+  .cards > li[hidden] {
+    display: none;
+  }
+</style>

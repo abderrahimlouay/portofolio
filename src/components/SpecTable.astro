@@ -1,0 +1,84 @@
+---
+/**
+ * Key facts of a project as a definition list in a panel: role, stack, duration, status, date.
+ * Rows without a value are left out.
+ */
+import { formatDate, type Locale, useT } from "@/i18n/index.ts";
+import type { Project } from "@/lib/content.ts";
+import Panel from "./Panel.astro";
+import StatusBadge from "./StatusBadge.astro";
+import TagChip from "./TagChip.astro";
+
+interface Props {
+  project: Project;
+  locale: Locale;
+  headingId: string;
+}
+const { project, locale, headingId } = Astro.props;
+const t = useT(locale);
+const { data } = project;
+---
+
+<Panel as="aside" class="spec" aria-labelledby={headingId}>
+  <h2 id={headingId}>{t("projects.details")}</h2>
+  <dl>
+    {data.role && (
+      <div>
+        <dt>{t("projects.role")}</dt>
+        <dd>{data.role}</dd>
+      </div>
+    )}
+    <div>
+      <dt>{t("projects.stack")}</dt>
+      <dd>
+        <ul role="list" class="cluster stack-list">
+          {data.tech.map((x) => (
+            <li>
+              <TagChip>{x}</TagChip>
+            </li>
+          ))}
+        </ul>
+      </dd>
+    </div>
+    {data.duration && (
+      <div>
+        <dt>{t("projects.duration")}</dt>
+        <dd>{data.duration}</dd>
+      </div>
+    )}
+    <div>
+      <dt>{t("projects.status")}</dt>
+      <dd>
+        <StatusBadge status={data.status} locale={locale} />
+      </dd>
+    </div>
+    <div>
+      <dt>{t("projects.date")}</dt>
+      <dd>
+        <time datetime={data.date.toISOString()}>{formatDate(locale, data.date)}</time>
+      </dd>
+    </div>
+  </dl>
+</Panel>
+
+<style>
+  h2 {
+    font-size: 0.75rem;
+  }
+  dl {
+    display: grid;
+    gap: var(--space-4);
+    margin-block-start: var(--space-4) !important;
+  }
+  dt {
+    color: var(--panel-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  dd {
+    margin-block-start: var(--space-1);
+  }
+  .stack-list {
+    --cluster-gap: var(--space-2);
+  }
+</style>

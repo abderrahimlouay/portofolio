@@ -28,11 +28,7 @@ export function useT(locale: Locale) {
 }
 
 /** Keys that have plural forms: "count.projects" for "count.projects.one" / ".other" / … */
-export type PluralBase = UiKey extends infer K
-  ? K extends `${infer B}.other`
-    ? B
-    : never
-  : never;
+export type PluralBase = UiKey extends infer K ? (K extends `${infer B}.other` ? B : never) : never;
 
 /**
  * Plural-aware translator: tn("count.projects", 7) → "7 projects". Picks the CLDR category from
@@ -50,7 +46,11 @@ export function useTn(locale: Locale) {
 }
 
 /** Dates in the page language, always with Western digits. */
-export function formatDate(locale: Locale, date: Date, style: "long" | "medium" = "medium"): string {
+export function formatDate(
+  locale: Locale,
+  date: Date,
+  style: "long" | "medium" = "medium",
+): string {
   return new Intl.DateTimeFormat(intlLocale[locale], {
     dateStyle: style,
     numberingSystem: "latn",

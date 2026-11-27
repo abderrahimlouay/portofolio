@@ -13,14 +13,12 @@ const { id, title, linkHref, linkLabel } = Astro.props;
 
 <div class="section-heading">
   <h2 id={id}>{title}</h2>
-  {
-    linkHref && linkLabel && (
-      <a class="see-all marker" href={linkHref}>
-        {linkLabel}
-        <PixelIcon name="arrow" class="flip-rtl" />
-      </a>
-    )
-  }
+  {linkHref && linkLabel && (
+    <a class="see-all marker" href={linkHref}>
+      {linkLabel}
+      <PixelIcon name="arrow" class="flip-rtl" />
+    </a>
+  )}
 </div>
 
 <style>

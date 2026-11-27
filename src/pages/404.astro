@@ -15,7 +15,9 @@ const t = useT(locale);
       <h1>{t("notFound.title")}</h1>
       <p>{t("notFound.text")}</p>
       <div class="cluster actions">
-        <PixelButton href={localePath(locale, "/")} icon="home">{t("nav.home")}</PixelButton>
+        <PixelButton href={localePath(locale, "/")} icon="home">
+          {t("nav.home")}
+        </PixelButton>
         <PixelButton href={localePath(locale, "/projects/")} variant="secondary" icon="folder">
           {t("nav.projects")}
         </PixelButton>

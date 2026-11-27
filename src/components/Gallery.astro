@@ -1,0 +1,64 @@
+---
+/** Screenshot gallery for case studies: optimised images with captions, opening full size. */
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+
+interface Shot {
+  src: ImageMetadata;
+  alt: string;
+  caption?: string;
+}
+interface Props {
+  shots: Shot[];
+}
+const { shots } = Astro.props;
+---
+
+<ul role="list" class="gallery">
+  {shots.map((shot) => (
+    <li>
+      <figure>
+        <a href={shot.src.src}>
+          <Image
+            src={shot.src}
+            alt={shot.alt}
+            widths={[480, 960]}
+            sizes="(min-width: 48rem) 30rem, 100vw"
+          />
+        </a>
+        {shot.caption && <figcaption>{shot.caption}</figcaption>}
+      </figure>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: var(--space-5);
+    padding: 0 !important;
+  }
+  .gallery li + li {
+    margin: 0 !important;
+  }
+  a {
+    display: block;
+    border: 2px solid var(--rule);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  a:focus-visible {
+    outline: 3px solid var(--marker);
+    outline-offset: 3px;
+  }
+  img {
+    inline-size: 100%;
+    block-size: auto;
+  }
+  figcaption {
+    margin-block-start: var(--space-2);
+    color: var(--text-muted);
+    font-size: 0.9375rem;
+  }
+</style>

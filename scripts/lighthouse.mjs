@@ -16,7 +16,7 @@ import * as chromeLauncher from "chrome-launcher";
 import lighthouse from "lighthouse";
 
 const root = new URL("../dist/client/", import.meta.url).pathname;
-const pages = process.argv.slice(2).length ? process.argv.slice(2) : ["/", "/privacy/"];
+const pages = process.argv.slice(2).length ? process.argv.slice(2) : ["/", "/projects/", "/projects/omicvision/", "/about/", "/privacy/"];
 const MIN = 95;
 const types = {
   ".html": "text/html; charset=utf-8",

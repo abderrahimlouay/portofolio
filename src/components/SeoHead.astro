@@ -1,7 +1,7 @@
 ---
 /**
  * <head> metadata: title, description, canonical, Open Graph, Twitter card, theme colour.
- * hreflang, per-page OG images and JSON-LD are added in later stages.
+ * Optional JSON-LD (`jsonLd`). hreflang and per-page OG images are added in later stages.
  */
 import { site } from "@/config/site.ts";
 import { intlLocale, type Locale } from "@/i18n/index.ts";
@@ -13,6 +13,8 @@ export interface SeoProps {
   image?: string;
   type?: "website" | "article";
   noindex?: boolean;
+  /** schema.org data, emitted as <script type="application/ld+json"> */
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 const {
   title,
@@ -21,11 +23,14 @@ const {
   image = "/og/default.png",
   type = "website",
   noindex = false,
+  jsonLd,
 } = Astro.props as SeoProps;
 
 const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${description}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const imageUrl = new URL(image, Astro.site);
+// "<" is escaped so content can never close the script element early
+const ldJson = jsonLd && JSON.stringify(jsonLd).replace(/</g, "\\u003c");
 const ogLocale = (intlLocale[locale] ?? "en-US").replace("-", "_");
 ---
 
@@ -52,3 +57,4 @@ const ogLocale = (intlLocale[locale] ?? "en-US").replace("-", "_");
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="sitemap" href="/sitemap-index.xml" />
+{ldJson && <script is:inline type="application/ld+json" set:html={ldJson} />}

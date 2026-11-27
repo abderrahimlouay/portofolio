@@ -1,0 +1,60 @@
+---
+/** "Home › Projects › Title" trail. The separators are pixel arrows, mirrored in RTL. */
+import { type Locale, useT } from "@/i18n/index.ts";
+import PixelIcon from "./PixelIcon.astro";
+
+interface Crumb {
+  label: string;
+  href?: string;
+}
+interface Props {
+  items: Crumb[];
+  locale: Locale;
+}
+const { items, locale } = Astro.props;
+const t = useT(locale);
+---
+
+<nav class="breadcrumbs" aria-label={t("nav.breadcrumb")}>
+  <ol role="list">
+    {items.map((item, i) => (
+      <li>
+        {i > 0 && <PixelIcon name="arrow" size={12} class="sep flip-rtl" />}
+        {item.href ? (
+          <a href={item.href}>{item.label}</a>
+        ) : (
+          <span aria-current="page">{item.label}</span>
+        )}
+      </li>
+    ))}
+  </ol>
+</nav>
+
+<style>
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 0.9375rem;
+  }
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 32px;
+  }
+  span {
+    color: var(--text-muted);
+  }
+  li :global(.sep) {
+    color: var(--text-muted);
+  }
+  :global([dir="rtl"]) li :global(.flip-rtl) {
+    scale: -1 1;
+  }
+</style>

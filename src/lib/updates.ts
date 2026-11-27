@@ -11,7 +11,7 @@ export interface Sortable extends Dated {
   featured?: boolean;
 }
 
-const identity = <T,>(x: T) => x as unknown as Sortable;
+const identity = <T>(x: T) => x as unknown as Sortable;
 
 /** Newest first; ties broken by title so the order is stable between builds. */
 export function newestFirst<T>(items: readonly T[], get: (x: T) => Sortable = identity): T[] {

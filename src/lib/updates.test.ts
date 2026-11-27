@@ -18,7 +18,9 @@ assert.deepEqual(
 );
 assert.deepEqual(latestUpdates(projects, []).length, 2, "works with no posts");
 assert.deepEqual(
-  newestFirst([item("post", "z", "2026-01-01"), item("post", "y", "2026-01-01")]).map((x) => x.title),
+  newestFirst([item("post", "z", "2026-01-01"), item("post", "y", "2026-01-01")]).map(
+    (x) => x.title,
+  ),
   ["y", "z"],
   "ties sorted by title",
 );
@@ -27,7 +29,10 @@ const f = featuredFirst([
   { title: "new", date: new Date("2026-01-01"), featured: false },
   { title: "new-featured", date: new Date("2025-01-01"), featured: true },
 ]);
-assert.deepEqual(f.map((x) => x.title), ["new-featured", "old-featured", "new"]);
+assert.deepEqual(
+  f.map((x) => x.title),
+  ["new-featured", "old-featured", "new"],
+);
 assert.deepEqual(splitId("ar/shap-luad"), { lang: "ar", slug: "shap-luad" });
 assert.deepEqual(splitId("loose"), { lang: "en", slug: "loose" });
 

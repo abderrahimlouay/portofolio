@@ -1,0 +1,95 @@
+---
+/**
+ * Education and experience, newest first: a vertical rule on the inline-start side with a pixel
+ * marker per entry. Built with logical properties, so it mirrors in RTL on its own.
+ */
+import { type Locale, useT } from "@/i18n/index.ts";
+
+interface Entry {
+  period: string;
+  title: string;
+  place?: string;
+  text?: string;
+  kind: "education" | "work";
+}
+interface Props {
+  items: Entry[];
+  locale: Locale;
+}
+const { items, locale } = Astro.props;
+const t = useT(locale);
+---
+
+<ol role="list" class="timeline">
+  {items.map((item) => (
+    <li class:list={["entry", item.kind]}>
+      <p class="period">
+        <span dir="ltr">{item.period}</span>
+        <span class="kind">{t(item.kind === "work" ? "about.work" : "about.education")}</span>
+      </p>
+      <h3>{item.title}</h3>
+      {item.place && <p class="place">{item.place}</p>}
+      {item.text && <p class="text">{item.text}</p>}
+    </li>
+  ))}
+</ol>
+
+<style>
+  .timeline {
+    position: relative;
+    display: grid;
+    gap: var(--space-6);
+    padding-inline-start: var(--space-6);
+    border-inline-start: 4px solid var(--rule);
+    margin-inline-start: 6px;
+  }
+  .entry {
+    position: relative;
+  }
+  /* pixel marker on the rule: a 12px square with a hard outline */
+  .entry::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: calc(-1 * var(--space-6) - 10px);
+    inset-block-start: 0.35em;
+    inline-size: 16px;
+    block-size: 16px;
+    background: var(--fill-gold);
+    border: 2px solid var(--outline);
+    box-shadow: 2px 2px 0 0 var(--shadow-hard);
+  }
+  .work::before {
+    background: var(--fill-cyan);
+  }
+  .period {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-3);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+  }
+  .kind {
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+  }
+  h3 {
+    margin-block-start: var(--space-2);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+  }
+  .place {
+    margin-block-start: var(--space-1);
+    font-weight: 600;
+  }
+  .text {
+    margin-block-start: var(--space-2);
+    max-inline-size: var(--measure);
+  }
+  @media (forced-colors: active) {
+    .entry::before {
+      background: CanvasText;
+    }
+  }
+</style>

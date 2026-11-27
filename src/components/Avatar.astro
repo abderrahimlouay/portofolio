@@ -16,8 +16,14 @@ interface Props {
   blink?: boolean;
   class?: string;
 }
-const { expression = "neutral", size = 192, alt, framed = false, blink = true, class: cls } =
-  Astro.props;
+const {
+  expression = "neutral",
+  size = 192,
+  alt,
+  framed = false,
+  blink = true,
+  class: cls,
+} = Astro.props;
 const layers = avatarLayers[expression];
 const withBlink = blink && expression === "neutral";
 ---
@@ -32,16 +38,16 @@ const withBlink = blink && expression === "neutral";
     aria-label={alt}
     aria-hidden={alt ? undefined : "true"}
   >
-    {layers.map(([fill, d]) => <path fill={fill} d={d} />)}
-    {
-      withBlink && (
-        <g class="blink">
-          {blinkLayers.map(([fill, d]) => (
-            <path fill={fill} d={d} />
-          ))}
-        </g>
-      )
-    }
+    {layers.map(([fill, d]) => (
+      <path fill={fill} d={d} />
+    ))}
+    {withBlink && (
+      <g class="blink">
+        {blinkLayers.map(([fill, d]) => (
+          <path fill={fill} d={d} />
+        ))}
+      </g>
+    )}
   </svg>
 </div>
 

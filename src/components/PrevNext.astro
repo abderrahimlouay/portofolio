@@ -1,0 +1,101 @@
+---
+/** Previous / next links at the end of a project or article. Arrows mirror in RTL. */
+import PixelIcon from "./PixelIcon.astro";
+
+interface Link {
+  href: string;
+  title: string;
+}
+interface Props {
+  label: string;
+  prev?: Link;
+  next?: Link;
+  prevLabel: string;
+  nextLabel: string;
+}
+const { label, prev, next, prevLabel, nextLabel } = Astro.props;
+---
+
+{(prev || next) && (
+  <nav class="prev-next" aria-label={label}>
+    {prev && (
+      <a class="prev" href={prev.href} rel="prev">
+        <span class="dir">
+          <PixelIcon name="arrow" class="back" />
+          {prevLabel}
+        </span>
+        <span class="title">{prev.title}</span>
+      </a>
+    )}
+    {next && (
+      <a class="next" href={next.href} rel="next">
+        <span class="dir">
+          {nextLabel}
+          <PixelIcon name="arrow" class="fwd" />
+        </span>
+        <span class="title">{next.title}</span>
+      </a>
+    )}
+  </nav>
+)}
+
+<style>
+  .prev-next {
+    display: grid;
+    gap: var(--space-4);
+  }
+  @media (min-width: 40rem) {
+    .prev-next {
+      grid-template-columns: 1fr 1fr;
+    }
+    .next {
+      grid-column: 2;
+    }
+  }
+  a {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-5);
+    border: 2px solid var(--rule);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    text-decoration: none;
+  }
+  a:hover {
+    border-color: var(--marker);
+  }
+  a:focus-visible {
+    outline: 3px solid var(--marker);
+    outline-offset: 3px;
+  }
+  .next {
+    text-align: end;
+  }
+  .dir {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-muted);
+    font-size: 0.875rem;
+  }
+  .next .dir {
+    justify-self: end;
+  }
+  .title {
+    color: var(--link);
+    font-weight: 600;
+    text-decoration: underline 2px;
+    text-underline-offset: 0.25em;
+  }
+  /* the arrow icon points right: flip it for "previous" in LTR and for "next" in RTL */
+  .back {
+    scale: -1 1;
+  }
+  :global([dir="rtl"]) .back {
+    scale: 1 1;
+  }
+  :global([dir="rtl"]) .fwd {
+    scale: -1 1;
+  }
+</style>

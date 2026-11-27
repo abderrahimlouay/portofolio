@@ -1,6 +1,7 @@
 import { glob } from "astro/loaders";
 import { z } from "astro/zod";
 import { defineCollection } from "astro:content";
+import { type IconName, icons } from "./icons/generated.ts";
 
 /*
  * Content lives in one folder per language: src/content/<collection>/<lang>/<slug>.md(x)
@@ -9,6 +10,10 @@ import { defineCollection } from "astro:content";
  * item share a `translationKey`.
  */
 const lang = z.enum(["en", "ar"]).optional();
+/** One of the pixel icons in icons/*.txt (a typo fails the build instead of drawing nothing). */
+const icon = z.enum(Object.keys(icons) as [IconName, ...IconName[]]);
+/** A site path ("/projects/") or a full URL. */
+const link = z.union([z.string().regex(/^\/[^/]/), z.url()]);
 
 const pages = defineCollection({
   loader: glob({ pattern: "**/[^_]*.{md,mdx}", base: "./src/content/pages" }),
@@ -32,7 +37,7 @@ const projects = defineCollection({
       featured: z.boolean().default(false),
       status: z.enum(["completed", "in-progress", "archived"]),
       /** a pixel icon name for the generated placeholder cover */
-      icon: z.string().default("folder"),
+      icon: icon.default("folder"),
       tech: z.array(z.string()).min(1),
       // case-study fields (detail pages, Stage 3)
       role: z.string().optional(),
@@ -72,4 +77,27 @@ const blog = defineCollection({
     }),
 });
 
-export const collections = { pages, projects, blog };
+/** The About page, one file per language (src/content/about/<lang>.md). The body is the bio. */
+const about = defineCollection({
+  loader: glob({ pattern: "[^_]*.{md,mdx}", base: "./src/content/about" }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    skills: z.array(z.object({ group: z.string(), icon, items: z.array(z.string()).min(1) })),
+    tools: z.array(z.object({ name: z.string(), icon, note: z.string().optional() })),
+    highlights: z.array(
+      z.object({ title: z.string(), text: z.string(), icon, href: link.optional() }),
+    ),
+    timeline: z.array(
+      z.object({
+        period: z.string(),
+        title: z.string(),
+        place: z.string().optional(),
+        text: z.string().optional(),
+        kind: z.enum(["education", "work"]),
+      }),
+    ),
+  }),
+});
+
+export const collections = { pages, projects, blog, about };

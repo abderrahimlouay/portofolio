@@ -6,10 +6,10 @@ translationKey: vet-shop-manager
 status: completed # TODO: confirm
 icon: shop
 tech: [Java, JavaFX, Maven, SQLite]
+features:
+  - Credit sales and purchases.
+  - Customer debts with partial payments.
+  - Alerts for overdue balances.
 ---
 
 A JavaFX desktop application built for a veterinary shop in Algeria.
-
-- Credit sales and purchases.
-- Customer debts with partial payments.
-- Alerts for overdue balances.

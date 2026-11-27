@@ -29,13 +29,11 @@ const extra = data.tech.length - maxTech;
 
 <Panel as="article" padding="none" class="project-card reveal">
   <div class="cover">
-    {
-      data.cover ? (
-        <Image src={data.cover} alt="" widths={[400, 800]} sizes="(min-width: 64rem) 22rem, 100vw" />
-      ) : (
-        <PixelCover seed={slugOf(project)} icon={data.icon} />
-      )
-    }
+    {data.cover ? (
+      <Image src={data.cover} alt="" widths={[400, 800]} sizes="(min-width: 64rem) 22rem, 100vw" />
+    ) : (
+      <PixelCover seed={slugOf(project)} icon={data.icon} />
+    )}
   </div>
   <div class="body">
     <div class="badges cluster">
@@ -43,10 +41,16 @@ const extra = data.tech.length - maxTech;
       <StatusBadge status={data.status} locale={locale} />
       <NewBadge date={data.date} locale={locale} />
     </div>
-    <H class="title"><a href={href}>{data.title}</a></H>
+    <H class="title">
+      <a href={href}>{data.title}</a>
+    </H>
     <p class="summary">{data.summary}</p>
     <ul role="list" class="tech cluster">
-      {data.tech.slice(0, maxTech).map((x) => <li><TagChip>{x}</TagChip></li>)}
+      {data.tech.slice(0, maxTech).map((x) => (
+        <li>
+          <TagChip>{x}</TagChip>
+        </li>
+      ))}
       {extra > 0 && <li class="more">+{extra}</li>}
     </ul>
   </div>

@@ -24,17 +24,19 @@ const H = `h${headingLevel}` as "h2" | "h3";
     <span>{tn("count.minutes", minutesOf(post))}</span>
     <NewBadge date={data.date} locale={locale} />
   </p>
-  <H class="title"><a class="marker" href={postHref(locale, post)}>{data.title}</a></H>
+  <H class="title">
+    <a class="marker" href={postHref(locale, post)}>
+      {data.title}
+    </a>
+  </H>
   <p class="desc">{data.description}</p>
-  {
-    data.tags.length > 0 && (
-      <ul role="list" class="tags cluster">
-        {data.tags.map((tag) => (
-          <li>#{tag}</li>
-        ))}
-      </ul>
-    )
-  }
+  {data.tags.length > 0 && (
+    <ul role="list" class="tags cluster">
+      {data.tags.map((tag) => (
+        <li>#{tag}</li>
+      ))}
+    </ul>
+  )}
 </article>
 
 <style>

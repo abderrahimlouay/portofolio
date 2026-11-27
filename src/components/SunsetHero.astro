@@ -20,14 +20,12 @@ const bands = skyBands
 
 <section class="sunset" style={`--sky: linear-gradient(to bottom, ${bands})`}>
   <div class="scene" aria-hidden="true">
-    {
-      starList.map((s) => (
-        <span
-          class="star"
-          style={`inset-inline-start: ${s.x * 100}%; inset-block-start: ${s.y * 70}%; --d: ${s.delay}`}
-        />
-      ))
-    }
+    {starList.map((s) => (
+      <span
+        class="star"
+        style={`inset-inline-start: ${s.x * 100}%; inset-block-start: ${s.y * 70}%; --d: ${s.delay}`}
+      />
+    ))}
     <svg class="ridge far" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice">
       <path fill={mountainColors.far} d={far}></path>
     </svg>
@@ -35,7 +33,9 @@ const bands = skyBands
       <path fill={mountainColors.near} d={near}></path>
     </svg>
   </div>
-  <div class="container content"><slot /></div>
+  <div class="container content">
+    <slot />
+  </div>
 </section>
 
 <style>
