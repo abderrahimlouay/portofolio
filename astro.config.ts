@@ -6,7 +6,8 @@ import { codeThemes } from "./src/lib/codeThemes.ts";
 
 // The public origin. No domain yet: set SITE_URL to the workers.dev URL in the Cloudflare build
 // environment. It feeds canonical URLs, Open Graph, JSON-LD, the sitemap and RSS.
-const site = process.env.SITE_URL ?? "http://localhost:4321";
+// `||`, not `??`: an unset CI variable arrives as an empty string.
+const site = process.env.SITE_URL || "http://localhost:4321";
 
 export default defineConfig({
   site,
