@@ -14,6 +14,9 @@ export default defineConfig({
   // Static by default. Only routes that opt out with `prerender = false` (contact form, OAuth)
   // run in the Worker.
   output: "static",
+  // No sessions: nothing here needs server-side state. Without this the Cloudflare adapter turns
+  // sessions on and adds a SESSION KV binding, which `wrangler deploy` would create for nothing.
+  session: false,
   adapter: cloudflare({
     // Optimise images with sharp at build time only; nothing image-related runs in the Worker.
     imageService: "compile",

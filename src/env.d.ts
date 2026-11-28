@@ -10,5 +10,7 @@ declare module "cloudflare:workers" {
     CONTACT_FROM?: string;
     /** signs the contact form's fill-time token */
     CONTACT_SECRET?: string;
+    /** the built static files (added by the adapter); used to serve 404.html from on-demand routes */
+    ASSETS?: { fetch(input: Request | URL | string): Promise<Response> };
   };
 }

@@ -22,6 +22,7 @@
     "format": "prettier -w . --cache",
     "verify": "pnpm check && pnpm test && pnpm build && pnpm lighthouse",
     "postbuild": "pagefind --site dist/client",
+    "release": "pnpm build && wrangler deploy",
     "new:post": "node scripts/new.mjs post",
     "new:project": "node scripts/new.mjs project",
     "cms": "pnpm dlx decap-server@3.11.6"

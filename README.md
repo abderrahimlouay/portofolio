@@ -3,8 +3,10 @@
 Personal portfolio and blog with an original 16-bit pixel-art look, in English and Arabic.
 Built with Astro, TypeScript and plain CSS tokens; deployed to Cloudflare Workers.
 
-> Work in progress: built in stages. This README grows with each stage; the full guide (publishing,
-> Arabic, sharing, deployment, secrets) lands in the final stage.
+**Contents:** [Run locally](#run-locally) · [Deploy](#deploy-cloudflare-workers) ·
+[Publish](#publish-an-article-or-a-project) · [English and Arabic](#english-and-arabic) ·
+[Sharing](#sharing) · [Contact form](#contact-form) · [Checks](#checks) ·
+[Project layout](#project-layout) · [Licences](#licences)
 
 ## Run locally
 
@@ -14,21 +16,65 @@ pnpm install
 pnpm dev                 # http://localhost:4321 · component catalogue at /styleguide/
 ```
 
-## Checks
+`SHOW_DRAFTS=1 pnpm dev` also shows drafts. `pnpm build && pnpm preview` runs the real Worker
+(needed for the contact form) at http://localhost:8787.
 
-| Command           | What it does                                                                                           |
-| :---------------- | :----------------------------------------------------------------------------------------------------- |
-| `pnpm check`      | `astro check` (types in `.astro` and `.ts`)                                                            |
-| `pnpm test`       | every `*.test.ts` / `*.test.mjs`: WCAG contrast of all token pairs, icon grids, i18n, no game wording… |
-| `pnpm build`      | production build to `dist/`, then the Pagefind search index                                            |
-| `pnpm lighthouse` | Lighthouse on the built site; fails below 95 in any category                                           |
-| `pnpm verify`     | all of the above                                                                                       |
+## Deploy (Cloudflare Workers)
 
-Two pages need more than the static build for Lighthouse:
+The site is a Cloudflare Worker: static pages are served as assets, and the Worker itself only
+renders the contact page and the editor sign-in. The free plan is enough.
 
-- **Articles** (all drafts for now): `SHOW_DRAFTS=1 pnpm build && pnpm lighthouse /blog/<slug>/`
-- **Contact** (rendered by the Worker): `pnpm build && pnpm preview`, then in another terminal
-  `LH_ORIGIN=http://localhost:8787 pnpm lighthouse /contact/ /ar/contact/`
+### First deploy, from your machine
+
+1. `pnpm wrangler login` (opens the browser once).
+2. `pnpm release` builds and deploys. Wrangler prints your URL:
+   `https://abderrahim-portfolio.<your-subdomain>.workers.dev`.
+3. Build again with that URL so canonical links, social images, the sitemap and RSS point to it:
+   `SITE_URL=https://abderrahim-portfolio.<your-subdomain>.workers.dev pnpm release`.
+4. Add the secrets (each command asks for the value):
+
+   ```sh
+   pnpm wrangler secret put CONTACT_SECRET     # any long random string: openssl rand -hex 32
+   pnpm wrangler secret put RESEND_API_KEY     # contact form, see "Contact form"
+   pnpm wrangler secret put CONTACT_TO         # where messages go (your Resend account email)
+   pnpm wrangler secret put CONTACT_FROM       # Portfolio <onboarding@resend.dev>
+   pnpm wrangler secret put GITHUB_CLIENT_ID   # editor sign-in, see "Editor sign-in"
+   pnpm wrangler secret put GITHUB_CLIENT_SECRET
+   ```
+
+5. Check the live site: `/`, `/ar/`, send yourself a message from `/contact/`, sign in at
+   `/admin/`, and paste a project link into the LinkedIn Post Inspector (see "Sharing").
+
+Secrets stay on Cloudflare across deploys; you only set them again to change them.
+
+### Automatic deploys (pick one)
+
+- **GitHub Actions** (`.github/workflows/ci.yml`): every push to `main` that passes the checks is
+  deployed. In Cloudflare, create an API token from the **Edit Cloudflare Workers** template.
+  In the repo (Settings → Secrets and variables → Actions) add the secrets
+  `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and the variables `SITE_URL` and
+  `DEPLOY` = `true`.
+- **Cloudflare Workers Builds:** in the Cloudflare dashboard, open the Worker → Settings →
+  Builds → connect the GitHub repo. Build command `pnpm build`, deploy command
+  `npx wrangler deploy`, and add `SITE_URL` as a build variable. Leave `DEPLOY` unset so
+  GitHub Actions doesn't deploy as well.
+
+Either way, publishing from `/admin/` merges into `main`, which deploys the change.
+
+### Adding a domain later
+
+Worker → Settings → Domains & Routes → add your domain. Then update `SITE_URL` (repo variable
+or build variable), the GitHub OAuth app's homepage and callback URLs, and, to send from your
+own address, verify the domain in Resend and change `CONTACT_FROM`.
+
+### What the Worker adds
+
+- **404s:** unknown URLs get the site's 404 page with a real 404 status, in both languages
+  (the page carries a short Arabic note and a link to `/ar/`).
+- **Security headers** on every response: `nosniff`, a strict referrer policy, no framing,
+  a restrictive `Permissions-Policy` and HSTS. They live in `src/lib/securityHeaders.ts` and
+  `public/_headers` (a test keeps them in step). Built CSS and JS are cached for a year; pages
+  are revalidated on every visit, so a deploy shows up straight away.
 
 ## Change the colours
 
@@ -185,9 +231,46 @@ Each icon is a 16×16 text grid in `icons/<name>.txt` (`#` = ink, `.` = empty). 
 (also run before dev, build and check) turns them into `src/icons/generated.ts`.
 Use one with `<PixelIcon name="home" />`.
 
+## Checks
+
+| Command           | What it does                                                                                           |
+| :---------------- | :----------------------------------------------------------------------------------------------------- |
+| `pnpm check`      | `astro check` (types in `.astro` and `.ts`)                                                            |
+| `pnpm test`       | every `*.test.ts` / `*.test.mjs`: WCAG contrast of all token pairs, icon grids, i18n, no game wording… |
+| `pnpm build`      | production build to `dist/`, then the Pagefind search index                                            |
+| `pnpm lighthouse` | Lighthouse on the built site, English and Arabic, light and dark; fails below 95 in any category       |
+| `pnpm verify`     | all of the above                                                                                       |
+
+GitHub Actions runs the same checks on every push and pull request (`.github/workflows/ci.yml`)
+and keeps the Lighthouse reports as a download for two weeks.
+
+Two pages need more than the static build for Lighthouse:
+
+- **Articles** (while they are drafts): `SHOW_DRAFTS=1 pnpm build && pnpm lighthouse /blog/<slug>/`
+- **Contact** (rendered by the Worker): `pnpm build && pnpm preview`, then in another terminal
+  `LH_ORIGIN=http://localhost:8787 pnpm lighthouse /contact/ /ar/contact/`
+
+## Project layout
+
+```text
+avatar/            the 64×64 portrait as text grids (+ palette)
+icons/             16×16 pixel icons as text grids
+public/            files served as-is: /admin (editor), _headers, generated avatar and images
+scripts/           generators (icons, avatar, social images), new:post, announce, Lighthouse, tests
+src/config/        site facts; site.json holds the links the editor changes
+src/content/       articles, projects, About, Contact and legal pages, per language
+src/i18n/          interface text (en.ts, ar.ts) and language helpers
+src/components/    the pixel UI: Panel, PixelButton, PixelIcon, ShareBar, LangSwitch…
+src/lib/           logic with tests next to it: content queries, OG cards, contact, OAuth…
+src/pages/[...lang]/  every page, once for both languages
+src/pages/og/      social images · src/pages/api/oauth/  editor sign-in
+src/styles/        tokens (colours, type, both themes), base styles, prose
+```
+
 ## Licences
 
 - **Code:** MIT, see [`LICENSE`](./LICENSE).
 - **Articles, project write-ups, the avatar and the CV:** all rights reserved, see
   [`CONTENT-LICENSE.md`](./CONTENT-LICENSE.md).
-- **Fonts:** Press Start 2P, IBM Plex Sans / Mono (SIL OFL 1.1), self-hosted via Fontsource.
+- **Fonts:** Press Start 2P, Handjet, IBM Plex Sans / Sans Arabic / Mono (all SIL OFL 1.1),
+  self-hosted via Fontsource.

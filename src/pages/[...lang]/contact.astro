@@ -29,7 +29,14 @@ import {
 // On demand, so the language comes from the URL: /contact/ or /ar/contact/. Anything else
 // (/fr/contact/, /a/b/contact/) is not a page.
 const locale = localeFromParam(Astro.params.lang);
-if (!locale) return new Response("Not found", { status: 404 });
+if (!locale) {
+  // serve the static 404 page (a rewrite can't render a prerendered page from the Worker)
+  const page = await env.ASSETS?.fetch(new URL("/404.html", Astro.url));
+  return new Response(page?.ok ? page.body : "Not found", {
+    status: 404,
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
+}
 const t = useT(locale);
 const entry = await getEntry("contact", locale);
 if (!entry) throw new Error(`src/content/contact/${locale}.md is missing`);

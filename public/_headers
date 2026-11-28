@@ -1,0 +1,8 @@
+# Security headers for the static files (Cloudflare Workers static assets). Keep in step with
+# src/lib/securityHeaders.ts (a test checks). The build adds the long cache rule for /_astro/*.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000
