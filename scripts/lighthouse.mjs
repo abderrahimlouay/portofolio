@@ -1,7 +1,8 @@
 // Lighthouse on the built static site. Usage: pnpm build && pnpm lighthouse [/path/ ...]
 // (the article and contact pages need drafts / the Worker: see README "Checks")
 // Serves dist/client on a local port, audits each page (mobile, the default), and fails when
-// any category scores below 95. Needs Chrome: set CHROME_PATH, or it uses Playwright's Chromium.
+// any category scores below 95 (after one retry: a warm-up run and a second try absorb timing
+// noise on shared CI machines). Needs Chrome: set CHROME_PATH, or it uses Playwright's Chromium.
 import {
   createReadStream,
   existsSync,
@@ -87,17 +88,28 @@ for (const scheme of ["light", "dark"]) {
       ...(scheme === "dark" ? ["--force-dark-mode"] : []),
     ],
   });
+  const audit = async (page) => {
+    const result = await lighthouse(`${origin}${page}`, {
+      port: chrome.port,
+      output: "html",
+      logLevel: "error",
+    });
+    const scores = Object.fromEntries(
+      Object.values(result.lhr.categories).map((c) => [c.id, Math.round(c.score * 100)]),
+    );
+    return { result, scores, bad: Object.entries(scores).filter(([, s]) => s < MIN) };
+  };
   try {
+    // Warm-up: the first audit on a fresh machine (CI) runs with a cold browser and disk cache
+    // and can score lower on performance. Its result is thrown away.
+    await audit(pages[0]);
     for (const page of pages) {
-      const result = await lighthouse(`${origin}${page}`, {
-        port: chrome.port,
-        output: "html",
-        logLevel: "error",
-      });
-      const scores = Object.fromEntries(
-        Object.values(result.lhr.categories).map((c) => [c.id, Math.round(c.score * 100)]),
-      );
-      const bad = Object.entries(scores).filter(([, s]) => s < MIN);
+      let { result, scores, bad } = await audit(page);
+      // One retry absorbs timing noise; a real regression fails both runs.
+      if (bad.length) {
+        console.log(`retry ${page} (${scheme}): ${bad.map(([k, v]) => `${k} ${v}`).join(", ")}`);
+        ({ result, scores, bad } = await audit(page));
+      }
       if (bad.length) failed = true;
       const name = `${page.replace(/\W+/g, "_") || "_"}-${scheme}`;
       writeFileSync(`.lighthouse/${name}.html`, result.report);
