@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { contentCard, esc, fitTitle, splitRole, wrap } from "./og.ts";
+import { contentCard, defaultCard, esc, fitTitle, scriptRuns, splitRole, wrap } from "./og.ts";
 
 assert.deepEqual(splitRole("a bb ccc dd"), ["a bb", "ccc dd"]);
 assert.equal(esc(`<a & "b">`), "&lt;a &amp; &quot;b&quot;&gt;");
@@ -23,4 +23,43 @@ const svg = contentCard({
   layers: [],
 });
 assert.ok(svg.includes("A &lt;b&gt; &amp; c") && !svg.includes("<b>"), "card text is escaped");
-console.log("og: wrapping, fitting and escaping ok");
+
+// Arabic: script runs, RTL embedding, mirrored layout
+assert.deepEqual(scriptRuns("شرح SHAP بمثال"), [
+  { arabic: true, text: "شرح " },
+  { arabic: false, text: "SHAP " },
+  { arabic: true, text: "بمثال" },
+]);
+assert.deepEqual(
+  scriptRuns("2026 · مقال"),
+  [{ arabic: true, text: "2026 · مقال" }],
+  "neutrals join",
+);
+const ar = contentCard({
+  kicker: "مشروع",
+  title: "OmicVision: اكتشاف",
+  name: "ع",
+  host: "",
+  layers: [],
+  dir: "rtl",
+});
+assert.ok(ar.includes("\u202B") && ar.includes("\u202C"), "RTL text is embedded");
+assert.ok(ar.includes('text-anchor="end"'), "RTL text is right-aligned");
+assert.ok(ar.includes('font-family="Handjet Medium"'), "Latin runs get the Latin face");
+assert.ok(
+  !contentCard({ kicker: "P", title: "T", name: "N", host: "", layers: [] }).includes("\u202B"),
+);
+const def = defaultCard({
+  logo: "X",
+  localName: "ع",
+  tagline: "a b",
+  affiliations: ["U"],
+  host: "",
+  layers: [],
+  dir: "rtl",
+});
+assert.ok(
+  def.includes(">X<") && !/\u202B[^<]*X/.test(def),
+  "the Latin logo is not embedded as RTL",
+);
+console.log("og: wrapping, fitting and escaping ok; Arabic runs and mirroring ok");

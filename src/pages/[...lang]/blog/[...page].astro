@@ -1,27 +1,41 @@
 ---
 import type { GetStaticPaths, Page } from "astro";
 import BlogIndex from "@/components/BlogIndex.astro";
-import { useT } from "@/i18n/index.ts";
+import { langParam, type Locale, locales, useT } from "@/i18n/index.ts";
 import Base from "@/layouts/Base.astro";
 import { getPosts, type Post } from "@/lib/content.ts";
 
 export const getStaticPaths = (async ({ paginate }) => {
-  const posts = await getPosts("en");
   // an empty blog still gets /blog/ (with the "no articles yet" message)
-  return paginate(posts, { pageSize: 10, props: { all: posts } });
+  const pages = await Promise.all(
+    locales.map(async (locale) => {
+      const posts = await getPosts(locale);
+      return paginate(posts, {
+        pageSize: 10,
+        params: { lang: langParam(locale) },
+        props: { all: posts, locale },
+      });
+    }),
+  );
+  return pages.flat();
 }) satisfies GetStaticPaths;
 
 interface Props {
   page: Page<Post>;
   all: Post[];
+  locale: Locale;
 }
-const { page, all } = Astro.props;
-const locale = "en";
+const { page, all, locale } = Astro.props;
 const t = useT(locale);
 const title = page.currentPage > 1 ? `${t("blog.title")} (${page.currentPage})` : t("blog.title");
 ---
 
-<Base title={title} description={t("blog.intro")} locale={locale}>
+<Base
+  title={title}
+  description={t("blog.intro")}
+  locale={locale}
+  translations={page.currentPage > 1 ? { [locale]: Astro.url.pathname } : undefined}
+>
   <BlogIndex
     page={page}
     all={all}

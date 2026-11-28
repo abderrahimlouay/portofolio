@@ -17,34 +17,57 @@ import ShareBar from "@/components/ShareBar.astro";
 import TagChip from "@/components/TagChip.astro";
 import Toc from "@/components/Toc.astro";
 import { site } from "@/config/site.ts";
-import { formatDate, localePath, useT, useTn } from "@/i18n/index.ts";
+import {
+  formatDate,
+  langParam,
+  type Locale,
+  localePath,
+  locales,
+  useT,
+  useTn,
+} from "@/i18n/index.ts";
 import Base from "@/layouts/Base.astro";
 import { categorySlug, relatedPosts, tagSlug, tocHeadings } from "@/lib/blog.ts";
-import { getPosts, minutesOf, type Post, postHref, slugOf } from "@/lib/content.ts";
+import {
+  getPosts,
+  minutesOf,
+  ogImageOf,
+  type Post,
+  postHref,
+  slugOf,
+  translationsOf,
+} from "@/lib/content.ts";
 import { neighbours } from "@/lib/tech.ts";
 
 export async function getStaticPaths() {
-  const posts = await getPosts("en"); // newest first
-  return posts.map((post, i) => {
-    const { prev: newer, next: older } = neighbours(posts, i);
-    return { params: { slug: slugOf(post) }, props: { post, newer, older, all: posts } };
-  });
+  const perLocale = await Promise.all(locales.map(async (l) => [l, await getPosts(l)] as const));
+  return perLocale.flatMap(([locale, posts]) =>
+    // posts are newest first
+    posts.map((post, i) => {
+      const { prev: newer, next: older } = neighbours(posts, i);
+      return {
+        params: { lang: langParam(locale), slug: slugOf(post) },
+        props: { locale, post, newer, older, all: posts },
+      };
+    }),
+  );
 }
 
 interface Props {
+  locale: Locale;
   post: Post;
   newer?: Post;
   older?: Post;
   all: Post[];
 }
-const { post, newer, older, all } = Astro.props;
-const locale = "en";
+const { locale, post, newer, older, all } = Astro.props;
 const t = useT(locale);
 const tn = useTn(locale);
 const { data } = post;
 const { Content, headings } = await render(post);
 const toc = tocHeadings(headings);
 const related = relatedPosts(post, all);
+const translations = await translationsOf("blog", post);
 const path = postHref(locale, post);
 const url = new URL(path, Astro.site).href;
 const link = (p?: Post) => p && { href: postHref(locale, p), title: p.data.title };
@@ -59,7 +82,7 @@ const ld = {
   inLanguage: locale,
   keywords: data.tags.join(", "),
   articleSection: data.category,
-  image: new URL(`/og/blog/${slugOf(post)}.png`, Astro.site).href,
+  image: new URL(ogImageOf(locale, "blog", post), Astro.site).href,
   author: { "@type": "Person", "@id": new URL("/#person", Astro.site).href, name: site.name },
 };
 ---
@@ -69,8 +92,9 @@ const ld = {
   description={data.description}
   locale={locale}
   type="article"
-  image={`/og/blog/${slugOf(post)}.png`}
+  image={ogImageOf(locale, "blog", post)}
   jsonLd={ld}
+  translations={translations}
 >
   <article class="container article" data-pagefind-body>
     <Breadcrumbs
@@ -85,7 +109,7 @@ const ld = {
     <header class="head">
       <p class="meta" data-pagefind-ignore>
         <a href={localePath(locale, `/blog/category/${categorySlug(data.category)}/`)}>
-          {data.category}
+          {t(`category.${data.category}`)}
         </a>
         <span aria-hidden="true">·</span>
         <time datetime={data.date.toISOString()}>{formatDate(locale, data.date, "long")}</time>
@@ -188,6 +212,8 @@ const ld = {
 <style>
   .article {
     display: grid;
+    /* minmax(0, …): long code lines scroll inside their block instead of widening the page */
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
     padding-block: var(--space-6) var(--space-8);
   }
@@ -231,6 +257,7 @@ const ld = {
   }
   .layout {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
     align-items: start;
   }

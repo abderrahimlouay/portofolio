@@ -1,7 +1,16 @@
-/* Self-hosted fonts (Fontsource, SIL OFL 1.1). Latin subsets only; Arabic faces are added under
-   :lang(ar) in the Arabic stage. The two most used files are also preloaded in Base.astro. */
+/* Self-hosted fonts (Fontsource, SIL OFL 1.1). Every face has a unicode-range, so a browser only
+   downloads a file when the page uses its characters: English pages never fetch the Arabic files.
+   The most used files per language are also preloaded in Base.astro. */
 @import "@fontsource/press-start-2p/latin-400.css";
 @import "@fontsource/ibm-plex-sans/latin-400.css";
 @import "@fontsource/ibm-plex-sans/latin-400-italic.css";
 @import "@fontsource/ibm-plex-sans/latin-600.css";
 @import "@fontsource/ibm-plex-mono/latin-400.css";
+/* Arabic: Handjet (pixel display) and IBM Plex Sans Arabic (body). Handjet's Latin subset is for
+   Latin words inside Arabic headings, e.g. "Go" or "SHAP". */
+@import "@fontsource/handjet/arabic-500.css";
+@import "@fontsource/handjet/arabic-600.css";
+@import "@fontsource/handjet/latin-500.css";
+@import "@fontsource/handjet/latin-600.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+@import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";

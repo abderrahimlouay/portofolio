@@ -1,3 +1,4 @@
+import { telegramText } from "../src/lib/announce.ts";
 import assert from "node:assert/strict";
 import { newItems, parseFeed, providers } from "./announce.mjs";
 
@@ -32,4 +33,10 @@ assert.deepEqual(
 const tg = providers.find((p) => p.name === "telegram");
 assert.ok(!tg.enabled({}), "off without secrets");
 assert.ok(tg.enabled({ TELEGRAM_BOT_TOKEN: "t", TELEGRAM_CHAT_ID: "c" }));
-console.log("announce job: feed parsing and new-item detection ok");
+
+// Arabic feed: items carry lang "ar", so the message gets the Arabic lead line
+const arFeed = `<rss><channel><language>ar</language><item><title>مشروع</title><link>https://x.dev/ar/projects/a/</link><description>وصف</description><category>مشروع</category></item></channel></rss>`;
+const [arItem] = parseFeed(arFeed);
+assert.equal(arItem.lang, "ar");
+assert.match(telegramText(arItem, arItem.lang), /^مشروع جديد: /);
+console.log("announce job: feed parsing and new-item detection ok (en + ar)");

@@ -103,6 +103,10 @@
     --h2: clamp(0.9375rem, 0.85rem + 0.5vw, 1.125rem);
     --h3: 0.8125rem;
     --leading-display: 1.6;
+    /* Multiplier for display-font UI labels (buttons, nav, badges), and their weights. */
+    --display-scale: 1;
+    --display-weight: 400;
+    --heading-weight: 400;
 
     /* ---- Space, shape, motion ---- */
     --space-1: 0.25rem;
@@ -119,6 +123,40 @@
     --gutter: clamp(1rem, 4vw, 2rem);
     --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
     --dur: 180ms;
+  }
+
+  /* Arabic: Handjet (pixel Arabic) for display text, IBM Plex Sans Arabic for body text.
+     Handjet is much narrower than Press Start 2P, so display sizes go up. Latin bits inside
+     Arabic pages (the logo, code, English names) carry lang="en" and get the Latin set back. */
+  [lang="ar"] {
+    --font-display: "Handjet", "IBM Plex Sans Arabic", sans-serif;
+    --font-body:
+      "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Tahoma,
+      sans-serif;
+    --text-body: 1.1875rem; /* 19px: Arabic needs a little more size than Latin */
+    --leading-body: 1.85;
+    --h1: clamp(1.875rem, 1.5rem + 1.6vw, 2.5rem);
+    --h2: clamp(1.5rem, 1.35rem + 0.8vw, 1.875rem);
+    --h3: 1.375rem;
+    --leading-display: 1.35;
+    --display-scale: 1.6;
+    --display-weight: 500;
+    --heading-weight: 600;
+  }
+  [lang="en"] {
+    --font-display: "Press Start 2P", ui-monospace, monospace;
+    --font-body:
+      "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+      sans-serif;
+    --text-body: 1.125rem;
+    --leading-body: 1.7;
+    --h1: clamp(1.125rem, 0.9rem + 1vw, 1.5rem);
+    --h2: clamp(0.9375rem, 0.85rem + 0.5vw, 1.125rem);
+    --h3: 0.8125rem;
+    --leading-display: 1.6;
+    --display-scale: 1;
+    --display-weight: 400;
+    --heading-weight: 400;
   }
 
   :root[data-theme="light"] {

@@ -1,7 +1,7 @@
 // Post new feed items to Telegram (and optionally Discord / Mastodon) after a deploy.
 // Run by .github/workflows/announce.yml; off unless the repo variable ANNOUNCE=true.
 //
-//   node scripts/announce.mjs [feed.xml ...]   (default: dist/client/rss.xml)
+//   node scripts/announce.mjs [feed.xml ...]   (default: the English and Arabic feeds)
 //
 // State: .announce/announced.json (kept in the Actions cache) lists links already announced.
 // First run with no state: records everything as announced and posts nothing, so turning the
@@ -112,7 +112,9 @@ async function waitUntilLive(url, timeoutMs = 10 * 60_000) {
 }
 
 async function main() {
-  const feeds = process.argv.slice(2).length ? process.argv.slice(2) : ["dist/client/rss.xml"];
+  const feeds = process.argv.slice(2).length
+    ? process.argv.slice(2)
+    : ["dist/client/rss.xml", "dist/client/ar/rss.xml"];
   const items = feeds.filter(existsSync).flatMap((f) => parseFeed(readFileSync(f, "utf8")));
   const env = process.env;
   const active = providers.filter((p) => p.enabled(env));

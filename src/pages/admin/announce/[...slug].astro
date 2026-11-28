@@ -2,9 +2,10 @@
 /**
  * Dev-only announcement helper (`pnpm dev` → /admin/announce/). Not built in production.
  * Ready-to-paste LinkedIn and X text for every article and project, with copy buttons.
- * Arabic versions appear here once Arabic content exists.
+ * Arabic items get Arabic text (lead line in Arabic, right-to-left boxes).
  * This is a private tool, so its labels are written here rather than in the UI dictionaries.
  */
+import { dirOf, locales } from "@/i18n/index.ts";
 import Base from "@/layouts/Base.astro";
 import { linkedInText, xLength, xText } from "@/lib/announce.ts";
 import { getPosts, getProjects, postHref, projectHref } from "@/lib/content.ts";
@@ -15,26 +16,31 @@ export function getStaticPaths() {
 }
 
 const base = Astro.site!;
-const items = newestFirst([
-  ...(await getPosts("en")).map((p) => ({
-    kind: "post" as const,
-    title: p.data.title,
-    summary: p.data.description,
-    url: new URL(postHref("en", p), base).href,
-    tags: p.data.tags,
-    date: p.data.date,
-    draft: p.data.draft,
-  })),
-  ...(await getProjects("en")).map((p) => ({
-    kind: "project" as const,
-    title: p.data.title,
-    summary: p.data.summary,
-    url: new URL(projectHref("en", p), base).href,
-    tags: p.data.tech,
-    date: p.data.date,
-    draft: p.data.draft,
-  })),
-]);
+const perLocale = await Promise.all(
+  locales.map(async (locale) => [
+    ...(await getPosts(locale)).map((p) => ({
+      locale,
+      kind: "post" as const,
+      title: p.data.title,
+      summary: p.data.description,
+      url: new URL(postHref(locale, p), base).href,
+      tags: p.data.tags,
+      date: p.data.date,
+      draft: p.data.draft,
+    })),
+    ...(await getProjects(locale)).map((p) => ({
+      locale,
+      kind: "project" as const,
+      title: p.data.title,
+      summary: p.data.summary,
+      url: new URL(projectHref(locale, p), base).href,
+      tags: p.data.tech,
+      date: p.data.date,
+      draft: p.data.draft,
+    })),
+  ]),
+);
+const items = newestFirst(perLocale.flat());
 ---
 
 <Base title="Announce" description="Announcement helper" locale="en" noindex>
@@ -47,7 +53,8 @@ const items = newestFirst([
     {items.map((item) => (
       <section class="item">
         <h2>
-          {item.kind === "post" ? "Article" : "Project"}: {item.title}
+          {item.kind === "post" ? "Article" : "Project"} ({item.locale}):{" "}
+          <span lang={item.locale}>{item.title}</span>
           {item.draft && " (draft)"}
         </h2>
         <div class="texts">
@@ -57,19 +64,23 @@ const items = newestFirst([
               readonly
               rows="9"
               aria-label={`LinkedIn text for ${item.title}`}
-              set:text={linkedInText(item)}
+              dir={dirOf(item.locale)}
+              lang={item.locale}
+              set:text={linkedInText(item, item.locale)}
             />
             <button type="button" data-copy>
               Copy
             </button>
           </div>
           <div>
-            <h3>X ({xLength(xText(item))}/280)</h3>
+            <h3>X ({xLength(xText(item, item.locale))}/280)</h3>
             <textarea
               readonly
               rows="9"
               aria-label={`X text for ${item.title}`}
-              set:text={xText(item)}
+              dir={dirOf(item.locale)}
+              lang={item.locale}
+              set:text={xText(item, item.locale)}
             />
             <button type="button" data-copy>
               Copy

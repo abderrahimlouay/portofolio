@@ -63,7 +63,7 @@ const isAll = !activeCategory && !activeTag;
                   href={localePath(locale, `/blog/category/${categorySlug(c)}/`)}
                   active={activeCategory === c}
                 >
-                  {c}
+                  {t(`category.${c}`)}
                 </TagChip>
               </li>
             ))}

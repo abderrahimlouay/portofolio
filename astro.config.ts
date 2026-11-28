@@ -25,6 +25,8 @@ export default defineConfig({
     mdx(),
     sitemap({
       filter: (page) => !page.includes("/styleguide/") && !page.includes("/admin/"),
+      // links /x/ and /ar/x/ as translations of each other (xhtml:link alternates)
+      i18n: { defaultLocale: "en", locales: { en: "en", ar: "ar" } },
     }),
   ],
   markdown: {

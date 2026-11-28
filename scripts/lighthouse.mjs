@@ -19,7 +19,17 @@ import lighthouse from "lighthouse";
 const root = new URL("../dist/client/", import.meta.url).pathname;
 const pages = process.argv.slice(2).length
   ? process.argv.slice(2)
-  : ["/", "/projects/", "/projects/omicvision/", "/about/", "/blog/", "/search/", "/privacy/"];
+  : [
+      ...["/", "/projects/", "/projects/omicvision/", "/about/", "/blog/", "/search/", "/privacy/"],
+      ...[
+        "/ar/",
+        "/ar/projects/",
+        "/ar/projects/omicvision/",
+        "/ar/about/",
+        "/ar/blog/",
+        "/ar/search/",
+      ],
+    ];
 const MIN = 95;
 const types = {
   ".html": "text/html; charset=utf-8",

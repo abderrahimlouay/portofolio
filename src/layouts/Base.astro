@@ -2,15 +2,27 @@
 import "@/styles/global.css";
 import pressStart from "@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff2?url";
 import plexSans from "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url";
+import handjet from "@fontsource/handjet/files/handjet-arabic-600-normal.woff2?url";
+import plexArabic from "@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-400-normal.woff2?url";
 import Footer from "@/components/Footer.astro";
 import Header from "@/components/Header.astro";
 import SeoHead, { type SeoProps } from "@/components/SeoHead.astro";
-import { dirOf, useT } from "@/i18n/index.ts";
+import { dirOf, locales, otherLocale, switchHref, switchLocale, useT } from "@/i18n/index.ts";
 
 type Props = SeoProps;
 const props = Astro.props;
 const { locale } = props;
 const t = useT(locale);
+// Pages that exist in every language (home, about, …) don't pass translations: default to the
+// same path in each language. Posts and projects pass only the translations that exist.
+const translations =
+  props.translations ??
+  Object.fromEntries(locales.map((l) => [l, switchLocale(Astro.url.pathname, l)]));
+const other = otherLocale(locale);
+const langSwitch = {
+  locale: other,
+  href: switchHref(Astro.url.pathname, other, translations),
+};
 ---
 
 <!doctype html>
@@ -27,15 +39,17 @@ const t = useT(locale);
       } catch {}
     </script>
     <link rel="preload" href={pressStart} as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href={plexSans} as="font" type="font/woff2" crossorigin />
-    <SeoHead {...props} />
+    {(locale === "ar" ? [handjet, plexArabic] : [plexSans]).map((href) => (
+      <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />
+    ))}
+    <SeoHead {...props} translations={translations} />
     <slot name="head" />
   </head>
   <body>
     <a class="skip-link" href="#main">
       {t("site.skip")}
     </a>
-    <Header locale={locale} />
+    <Header locale={locale} langSwitch={langSwitch} />
     <main id="main" tabindex="-1">
       <slot />
     </main>

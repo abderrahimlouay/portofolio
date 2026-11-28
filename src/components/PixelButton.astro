@@ -73,7 +73,8 @@ const classes = ["btn", `btn-${variant}`, `btn-${size}`, cls];
     border: 2px solid var(--outline);
     border-radius: 2px;
     font-family: var(--font-display);
-    font-size: 0.75rem;
+    font-size: calc(0.75rem * var(--display-scale));
+    font-weight: var(--display-weight);
     line-height: 1.3;
     text-decoration: none;
     text-shadow: none;
@@ -86,7 +87,7 @@ const classes = ["btn", `btn-${variant}`, `btn-${size}`, cls];
   .btn-sm {
     min-block-size: 36px;
     padding: 0.6em 0.9em;
-    font-size: 0.6875rem;
+    font-size: calc(0.6875rem * var(--display-scale));
   }
   .btn-primary {
     background: var(--fill-gold);
@@ -118,7 +119,7 @@ const classes = ["btn", `btn-${variant}`, `btn-${size}`, cls];
     text-decoration: underline 2px;
     text-underline-offset: 0.25em;
   }
-  [dir="rtl"] .btn :global(.flip-rtl) {
+  :global([dir="rtl"]) .btn :global(.flip-rtl) {
     scale: -1 1;
   }
   @media (prefers-reduced-motion: reduce) {

@@ -1,10 +1,10 @@
 ---
 /**
  * <head> metadata: title, description, canonical, Open Graph, Twitter card, theme colour.
- * Optional JSON-LD (`jsonLd`). hreflang and per-page OG images are added in later stages.
+ * Optional JSON-LD (`jsonLd`). hreflang links for every language the page exists in.
  */
-import { site } from "@/config/site.ts";
-import { intlLocale, type Locale } from "@/i18n/index.ts";
+import { nameIn } from "@/config/site.ts";
+import { defaultLocale, intlLocale, type Locale } from "@/i18n/index.ts";
 
 export interface SeoProps {
   title?: string;
@@ -15,18 +15,25 @@ export interface SeoProps {
   noindex?: boolean;
   /** schema.org data, emitted as <script type="application/ld+json"> */
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  /**
+   * The same page in each language, as site paths. Defaults to "this path in every language"
+   * (right for pages that exist in both). Pass only the ones that exist for posts and projects.
+   */
+  translations?: Partial<Record<Locale, string>>;
 }
 const {
   title,
   description,
   locale,
-  image = "/og/default.png",
+  image = locale === "ar" ? "/og/ar/default.png" : "/og/default.png",
   type = "website",
   noindex = false,
   jsonLd,
+  translations,
 } = Astro.props as SeoProps;
 
-const fullTitle = title ? `${title} · ${site.name}` : `${site.name} · ${description}`;
+const name = nameIn(locale);
+const fullTitle = title ? `${title} · ${name}` : `${name} · ${description}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const imageUrl = new URL(image, Astro.site);
 // "<" is escaped so content can never close the script element early
@@ -40,14 +47,32 @@ const ogLocale = (intlLocale[locale] ?? "en-US").replace("-", "_");
 {noindex && <meta name="robots" content="noindex, nofollow" />}
 
 <meta property="og:type" content={type} />
-<meta property="og:site_name" content={site.name} />
-<meta property="og:title" content={title ?? site.name} />
+<meta property="og:site_name" content={name} />
+<meta property="og:title" content={title ?? name} />
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonical} />
 <meta property="og:image" content={imageUrl} />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:locale" content={ogLocale} />
+{!noindex &&
+  translations &&
+  Object.keys(translations).length > 1 &&
+  Object.entries(translations).map(([l, path]) => (
+    <>
+      <link rel="alternate" hreflang={l} href={new URL(path!, Astro.site)} />
+      {l !== locale && (
+        <meta property="og:locale:alternate" content={(intlLocale[l] ?? l).replace("-", "_")} />
+      )}
+    </>
+  ))}
+{!noindex && translations?.[defaultLocale] && Object.keys(translations).length > 1 && (
+  <link
+    rel="alternate"
+    hreflang="x-default"
+    href={new URL(translations[defaultLocale]!, Astro.site)}
+  />
+)}
 <meta name="twitter:card" content="summary_large_image" />
 
 <meta name="theme-color" content="#0e0f1f" media="(prefers-color-scheme: dark)" />
@@ -60,7 +85,7 @@ const ogLocale = (intlLocale[locale] ?? "en-US").replace("-", "_");
 <link
   rel="alternate"
   type="application/rss+xml"
-  title={`${site.name} · RSS`}
+  title={`${name} · RSS`}
   href={new URL(locale === "en" ? "/rss.xml" : `/${locale}/rss.xml`, Astro.site)}
 />
 {ldJson && <script is:inline type="application/ld+json" set:html={ldJson} />}

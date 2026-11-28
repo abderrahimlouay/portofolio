@@ -6,6 +6,7 @@
  */
 import { site } from "@/config/site.ts";
 import { dirOf, type Locale, localePath, useT } from "@/i18n/index.ts";
+import LangSwitch from "./LangSwitch.astro";
 import NavList from "./NavList.astro";
 import Panel from "./Panel.astro";
 import PixelIcon from "./PixelIcon.astro";
@@ -13,8 +14,10 @@ import ThemeToggle from "./ThemeToggle.astro";
 
 interface Props {
   locale: Locale;
+  /** the other language's version of this page (see Base.astro) */
+  langSwitch: { locale: Locale; href: string };
 }
-const { locale } = Astro.props;
+const { locale, langSwitch } = Astro.props;
 const t = useT(locale);
 ---
 
@@ -32,6 +35,7 @@ const t = useT(locale);
     </nav>
 
     <div class="tools">
+      <LangSwitch locale={locale} to={langSwitch} class="lang-desktop" />
       <ThemeToggle locale={locale} />
       <button class="menu-btn" type="button" popovertarget="mobile-menu" aria-haspopup="true">
         <PixelIcon name="menu" size={20} />
@@ -59,6 +63,9 @@ const t = useT(locale);
       <nav aria-label={t("nav.label")}>
         <NavList locale={locale} layout="column" />
       </nav>
+      <div class="mobile-lang">
+        <LangSwitch locale={locale} to={langSwitch} />
+      </div>
     </Panel>
   </div>
 </header>
@@ -87,7 +94,8 @@ const t = useT(locale);
   }
   .logo-latin {
     font-family: var(--font-display);
-    font-size: 0.9375rem;
+    font-size: calc(0.9375rem * var(--display-scale));
+    font-weight: var(--display-weight);
     letter-spacing: 0.04em;
   }
   .logo-ar {
@@ -113,7 +121,8 @@ const t = useT(locale);
     border-radius: 3px;
     cursor: pointer;
     font-family: var(--font-display);
-    font-size: 0.6875rem;
+    font-size: calc(0.6875rem * var(--display-scale));
+    font-weight: var(--display-weight);
   }
   .close-btn {
     justify-content: center;
@@ -143,6 +152,10 @@ const t = useT(locale);
     margin-block-end: var(--space-6);
   }
 
+  .mobile-lang {
+    margin-block-start: var(--space-6);
+  }
+
   @media (min-width: 56rem) {
     .menu-btn,
     .mobile-menu {
@@ -150,7 +163,8 @@ const t = useT(locale);
     }
   }
   @media (max-width: 55.99rem) {
-    .desktop-nav {
+    .desktop-nav,
+    .tools :global(.lang-desktop) {
       display: none;
     }
   }

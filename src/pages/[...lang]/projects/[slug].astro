@@ -18,30 +18,40 @@ import PrevNext from "@/components/PrevNext.astro";
 import ShareBar from "@/components/ShareBar.astro";
 import SpecTable from "@/components/SpecTable.astro";
 import StatusBadge from "@/components/StatusBadge.astro";
-import { localePath, useT } from "@/i18n/index.ts";
+import { langParam, type Locale, localePath, locales, useT } from "@/i18n/index.ts";
 import Base from "@/layouts/Base.astro";
-import { getProjects, type Project, projectHref, slugOf } from "@/lib/content.ts";
+import {
+  getProjects,
+  ogImageOf,
+  type Project,
+  projectHref,
+  slugOf,
+  translationsOf,
+} from "@/lib/content.ts";
 import { creativeWorkLd } from "@/lib/jsonld.ts";
 import { neighbours } from "@/lib/tech.ts";
 
 export async function getStaticPaths() {
-  const projects = await getProjects("en");
-  return projects.map((project, i) => ({
-    params: { slug: slugOf(project) },
-    props: { project, ...neighbours(projects, i) },
-  }));
+  const perLocale = await Promise.all(locales.map(async (l) => [l, await getProjects(l)] as const));
+  return perLocale.flatMap(([locale, projects]) =>
+    projects.map((project, i) => ({
+      params: { lang: langParam(locale), slug: slugOf(project) },
+      props: { locale, project, ...neighbours(projects, i) },
+    })),
+  );
 }
 
 interface Props {
+  locale: Locale;
   project: Project;
   prev?: Project;
   next?: Project;
 }
-const { project, prev, next } = Astro.props;
-const locale = "en";
+const { locale, project, prev, next } = Astro.props;
 const t = useT(locale);
 const { data } = project;
 const { Content } = await render(project);
+const translations = await translationsOf("projects", project);
 const link = (p?: Project) => p && { href: projectHref(locale, p), title: p.data.title };
 const url = new URL(projectHref(locale, project), Astro.site).href;
 const ld = creativeWorkLd(Astro.site, {
@@ -58,8 +68,9 @@ const ld = creativeWorkLd(Astro.site, {
   description={data.summary}
   locale={locale}
   type="article"
-  image={`/og/projects/${slugOf(project)}.png`}
+  image={ogImageOf(locale, "projects", project)}
   jsonLd={ld}
+  translations={translations}
 >
   <article class="container case" data-pagefind-body>
     <Breadcrumbs
@@ -281,7 +292,7 @@ const ld = creativeWorkLd(Astro.site, {
   }
   .cs-grid h3 {
     margin-block-start: 0;
-    font-size: 0.75rem;
+    font-size: calc(0.75rem * var(--display-scale));
   }
   .cs-grid :global(.cs-arrow) {
     justify-self: center;
@@ -305,5 +316,11 @@ const ld = creativeWorkLd(Astro.site, {
     font-family: var(--font-mono);
     font-size: 0.9375rem;
     line-height: 1.7;
+  }
+  /* the flow line is prose in Arabic: the mono font has no Arabic letters */
+  :global([lang="ar"]) .architecture {
+    font-family: var(--font-body);
+    font-size: 1.0625rem;
+    line-height: 1.9;
   }
 </style>

@@ -28,7 +28,7 @@ Two pages need more than the static build for Lighthouse:
 
 - **Articles** (all drafts for now): `SHOW_DRAFTS=1 pnpm build && pnpm lighthouse /blog/<slug>/`
 - **Contact** (rendered by the Worker): `pnpm build && pnpm preview`, then in another terminal
-  `LH_ORIGIN=http://localhost:8787 pnpm lighthouse /contact/`
+  `LH_ORIGIN=http://localhost:8787 pnpm lighthouse /contact/ /ar/contact/`
 
 ## Change the colours
 
@@ -52,13 +52,34 @@ keeps the neutral pixel, so editing the neutral face updates every expression:
 (`public/avatar/`), the favicons, the apple-touch icon and the default social image
 (`public/og/default.png`). Generated files are git-ignored.
 
+## English and Arabic
+
+English lives at `/`, Arabic under `/ar/` (right-to-left). Every page exists in both; one file in
+`src/pages/[...lang]/` serves both (`lang` is empty for English, `ar` for Arabic).
+
+- **Interface text:** `src/i18n/en.ts` and `src/i18n/ar.ts` (same keys; a test checks none is
+  missing). Arabic plurals use all six forms (`zero`, `one`, `two`, `few`, `many`, `other`).
+  Numbers and dates use Western digits in both languages.
+- **Content:** the same structure per language: `src/content/<collection>/en/…` and `…/ar/…`
+  (About and Contact are `en.md` / `ar.md`). A post or project and its translation share a
+  `translationKey`; the language switch and the `hreflang` links use it. Without a
+  translation, the switch goes to the section in the other language (e.g. `/ar/blog/`).
+- **Type:** Arabic headings and labels use [Handjet](https://fonts.google.com/specimen/Handjet)
+  (a pixel Arabic face), body text IBM Plex Sans Arabic. Arabic font files only download on
+  Arabic pages. Sizes are in `src/styles/tokens.css` (`[lang="ar"]`): Handjet is narrower than
+  Press Start 2P, so display text is scaled up with `--display-scale`.
+- **Mixed text:** put Latin words straight into Arabic text (`محرك حاويات بلغة Go`); the browser
+  orders them correctly. Inside Arabic, write flows with `←` (right to left).
+- **Feeds and images:** `/ar/rss.xml`, and social images under `/og/ar/…` with the layout
+  mirrored.
+
 ## Edit projects and the About page
 
-- **Projects:** one Markdown file per project in `src/content/projects/en/`. The body is the
+- **Projects:** one Markdown file per project in `src/content/projects/en/` (Arabic: `…/ar/`). The body is the
   overview; the case-study sections come from frontmatter (`role`, `duration`, `features`,
   `challenge`, `solution`, `architecture`, `learned`, `screenshots`, `repoUrl`, `demoUrl`).
   Empty fields are simply not shown. `icon` must be one of the names in `icons/`.
-- **About:** `src/content/about/en.md`. The body is the bio; skills, tools, highlights and the
+- **About:** `src/content/about/en.md` (Arabic: `ar.md`). The body is the bio; skills, tools, highlights and the
   timeline are lists in the frontmatter.
 
 ## Publish an article or a project
@@ -116,13 +137,14 @@ Content with `draft: true` is hidden everywhere. Preview it locally with `SHOW_D
 - **Announcement text:** `pnpm dev` → http://localhost:4321/admin/announce/ shows ready-to-paste
   LinkedIn and X posts for every item, with copy buttons. Set `SITE_URL` first so links point to
   the live site. The page is never built for production.
-- **RSS:** `/rss.xml` (articles and projects), linked in the footer as "Subscribe via RSS".
+- **RSS:** `/rss.xml` and `/ar/rss.xml` (articles and projects), linked in the footer as "Subscribe via RSS".
 
 ### Telegram auto-announce (off)
 
 `.github/workflows/announce.yml` runs after each push to `main`. It builds the site, compares the
-feed with the items it has already announced (kept in the Actions cache), waits until each new page is live,
-then posts it. The first run only records what exists, so old items are never posted.
+English and Arabic feeds with the items it has already announced (kept in the Actions cache), waits until each new page is live,
+then posts it (Arabic items get Arabic text). The first run only records what exists, so old items
+are never posted.
 
 1. Create a bot with [@BotFather](https://t.me/BotFather) and add it to your channel as an admin.
 2. In the repo: Settings → Secrets and variables → Actions → add the secrets `TELEGRAM_BOT_TOKEN`
@@ -134,8 +156,9 @@ Add another network as a provider in `scripts/announce.mjs`.
 
 ## Search
 
-[Pagefind](https://pagefind.app/) indexes articles and projects after every build. The search
-page loads Pagefind's files only once someone starts typing.
+[Pagefind](https://pagefind.app/) indexes articles and projects after every build, with a
+separate index per language: `/search/` finds English pages, `/ar/search/` Arabic ones. The
+search page loads Pagefind's files only once someone starts typing.
 
 ## Contact form
 

@@ -29,6 +29,9 @@ export const site = {
 
 export type SocialKey = keyof typeof site.socials;
 
+/** The name as shown in a given language ("Abderrahim" / "عبد الرحيم"). */
+export const nameIn = (locale: string): string => (locale === "ar" ? site.nameAr : site.name);
+
 /** The filled-in social links, in display order. */
 export function socialLinks(): { key: SocialKey; href: string; external: boolean }[] {
   const s = site.socials;

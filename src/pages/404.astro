@@ -1,4 +1,8 @@
 ---
+/**
+ * One 404 page serves every URL (Cloudflare serves 404.html for missing assets), so it is
+ * English with a short Arabic note and a link to the Arabic home page.
+ */
 import Avatar from "@/components/Avatar.astro";
 import PixelButton from "@/components/PixelButton.astro";
 import { localePath, useT } from "@/i18n/index.ts";
@@ -6,9 +10,16 @@ import Base from "@/layouts/Base.astro";
 
 const locale = "en";
 const t = useT(locale);
+const ta = useT("ar");
 ---
 
-<Base title={t("notFound.title")} description={t("notFound.text")} locale={locale} noindex>
+<Base
+  title={t("notFound.title")}
+  description={t("notFound.text")}
+  locale={locale}
+  noindex
+  translations={{ ar: localePath("ar", "/") }}
+>
   <section class="container not-found">
     <Avatar expression="puzzled" size={192} framed alt={t("notFound.alt")} />
     <div class="text">
@@ -25,6 +36,9 @@ const t = useT(locale);
           {t("nav.blog")}
         </PixelButton>
       </div>
+      <p class="ar" lang="ar" dir="rtl">
+        {ta("notFound.title")}.<a href={localePath("ar", "/")}>{ta("nav.home")}</a>
+      </p>
     </div>
   </section>
 </Base>
@@ -43,6 +57,10 @@ const t = useT(locale);
   }
   .text > * + * {
     margin-block-start: var(--space-4);
+  }
+  .ar {
+    padding-block-start: var(--space-4);
+    border-block-start: 2px solid var(--rule);
   }
   .actions {
     --cluster-gap: var(--space-4);

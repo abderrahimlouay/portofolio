@@ -22,4 +22,11 @@ for (const [, file] of yml.matchAll(/^\s+file: (\S+)$/gm))
 for (const [, folder] of yml.matchAll(/^\s+folder: (\S+)$/gm))
   assert.ok(existsSync(new URL(`../${folder}`, import.meta.url)), `${folder} exists`);
 assert.match(yml, /publish_mode: editorial_workflow/);
+for (const page of ["about", "contact"])
+  for (const lang of ["en", "ar"])
+    assert.match(
+      yml,
+      new RegExp(`file: src/content/${page}/${lang}\\.md`),
+      `${page} (${lang}) is editable`,
+    );
 console.log("decap: editor config matches the content schemas");

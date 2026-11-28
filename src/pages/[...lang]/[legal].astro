@@ -1,22 +1,27 @@
 ---
 import { getCollection, render } from "astro:content";
 import Base from "@/layouts/Base.astro";
-import { intlLocale, useT } from "@/i18n/index.ts";
+import { formatDate, langParam, locales, useT } from "@/i18n/index.ts";
 
 export async function getStaticPaths() {
-  const entries = await getCollection("pages", (e) => e.id.startsWith("en/"));
-  return entries.map((entry) => ({ params: { legal: entry.id.slice(3) }, props: { entry } }));
+  const entries = await getCollection("pages");
+  return locales.flatMap((locale) =>
+    entries
+      .filter((e) => e.id.startsWith(`${locale}/`))
+      .map((entry) => ({
+        params: { lang: langParam(locale), legal: entry.id.slice(locale.length + 1) },
+        props: { entry, locale },
+      })),
+  );
 }
 
-const { entry } = Astro.props;
-const t = useT("en");
+const { entry, locale } = Astro.props;
+const t = useT(locale);
 const { Content } = await render(entry);
-const updated = new Intl.DateTimeFormat(intlLocale.en, { dateStyle: "long" }).format(
-  entry.data.updated,
-);
+const updated = formatDate(locale, entry.data.updated, "long");
 ---
 
-<Base title={entry.data.title} description={entry.data.description} locale="en">
+<Base title={entry.data.title} description={entry.data.description} locale={locale}>
   <article class="container page">
     <h1>{entry.data.title}</h1>
     <p class="updated">

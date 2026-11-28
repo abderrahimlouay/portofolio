@@ -14,7 +14,7 @@ import Panel from "@/components/Panel.astro";
 import PixelButton from "@/components/PixelButton.astro";
 import PixelIcon from "@/components/PixelIcon.astro";
 import { site, socialLinks } from "@/config/site.ts";
-import { localePath, type UiKey, useT } from "@/i18n/index.ts";
+import { localeFromParam, localePath, type UiKey, useT } from "@/i18n/index.ts";
 import Base from "@/layouts/Base.astro";
 import {
   checkToken,
@@ -26,7 +26,10 @@ import {
   validate,
 } from "@/lib/contact.ts";
 
-const locale = "en";
+// On demand, so the language comes from the URL: /contact/ or /ar/contact/. Anything else
+// (/fr/contact/, /a/b/contact/) is not a page.
+const locale = localeFromParam(Astro.params.lang);
+if (!locale) return new Response("Not found", { status: 404 });
 const t = useT(locale);
 const entry = await getEntry("contact", locale);
 if (!entry) throw new Error(`src/content/contact/${locale}.md is missing`);
@@ -248,7 +251,7 @@ Astro.response.headers.set("Cache-Control", "no-store");
     max-inline-size: 40rem;
   }
   h2 {
-    font-size: 0.875rem;
+    font-size: calc(0.875rem * var(--display-scale));
   }
   .summary {
     padding: var(--space-4) var(--space-5);

@@ -14,8 +14,8 @@ network until you click one.
 
 ## Preferences stored on your device
 
-If you switch between light and dark mode, or choose a language, that choice is saved in your
-browser's local storage so the site remembers it. It never leaves your device, and clearing your
+If you switch between light and dark mode, that choice is saved in your browser's local storage
+so the site remembers it. It never leaves your device, and clearing your
 browser data removes it.
 
 ## The contact form

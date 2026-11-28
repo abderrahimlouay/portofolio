@@ -6,12 +6,13 @@
  */
 import ProjectCard from "@/components/ProjectCard.astro";
 import TagChip from "@/components/TagChip.astro";
-import { useT } from "@/i18n/index.ts";
+import { type Locale, localePaths, useT } from "@/i18n/index.ts";
 import Base from "@/layouts/Base.astro";
 import { getProjects } from "@/lib/content.ts";
 import { techIndex, techSlug } from "@/lib/tech.ts";
 
-const locale = "en";
+export const getStaticPaths = () => localePaths();
+const { locale } = Astro.props as { locale: Locale };
 const t = useT(locale);
 const projects = await getProjects(locale);
 const techs = techIndex(projects.map((p) => p.data.tech));

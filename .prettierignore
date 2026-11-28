@@ -1,0 +1,4 @@
+# One field per line is easier to scan in the editor config; keep it as written.
+public/admin/config.yml
+# Writing (yours and the editor's): never rewrap it.
+src/content/

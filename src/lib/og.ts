@@ -2,6 +2,14 @@
  * Open Graph cards (1200×630) as SVG strings, rendered to PNG by ogRender.ts with resvg.
  * Shared by scripts/avatar.mjs (the default card) and src/pages/og/ (one card per post and
  * project). Pure string building, so it can be unit-tested without resvg.
+ *
+ * Arabic cards are mirrored (portrait on the right, text aligned right). resvg shapes Arabic but
+ * lays a line out left to right, so Latin words inside Arabic ("Go", "SHAP") land on the wrong
+ * side. Wrapping RTL text in RLE…PDF (U+202B…U+202C) fixes the order.
+ *
+ * resvg also picks one font file per family and weight, and its fallback for missing glyphs
+ * ignores the family list. Handjet's Arabic and Latin files share a family name, so mixed lines
+ * are split into script runs (`scriptRuns`) and each run names its own face.
  */
 import { mountainColors, ridge, ridgePath, skyBands, stars } from "./scene.ts";
 
@@ -60,18 +68,66 @@ export function ogPanel(x: number, y: number, w: number, h: number): string {
   );
 }
 
+export type Dir = "ltr" | "rtl";
+
+export interface Face {
+  family: string;
+  /** omitted: the run keeps the line's weight */
+  weight?: number;
+}
+
+const ARABIC = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const LATIN = /[A-Za-z\u00C0-\u024F]/;
+
+/**
+ * Split text into runs of Arabic and non-Arabic script. Characters that belong to neither
+ * (spaces, digits, punctuation) stay with the run they follow.
+ */
+export function scriptRuns(text: string): { arabic: boolean; text: string }[] {
+  const runs: { arabic: boolean; text: string }[] = [];
+  for (const ch of text) {
+    const kind = ARABIC.test(ch) ? true : LATIN.test(ch) ? false : undefined;
+    const last = runs.at(-1);
+    if (last && (kind === undefined || kind === last.arabic)) last.text += ch;
+    else runs.push({ arabic: kind ?? true, text: ch });
+  }
+  return runs;
+}
+
 interface TextOpts {
   size: number;
   family: string;
   fill: string;
   weight?: number;
   shadow?: boolean;
+  /** rtl: right-aligned, with RTL embedding marks */
+  dir?: Dir;
+  /** "end": x is the right edge (implied by rtl; use alone for Latin text on an Arabic card) */
+  align?: "start" | "end";
+  /** the face for Latin runs inside RTL text (see the note at the top) */
+  latin?: Face;
 }
+/** Right-to-left embedding for resvg (see the note at the top). */
+export const rtlText = (s: string) => `\u202B${s}\u202C`;
+
 /** One line of text with the panel's 3px hard shadow. */
 export function ogText(x: number, y: number, content: string, o: TextOpts): string {
+  const rtl = o.dir === "rtl";
+  const end = rtl || o.align === "end";
+  const runs =
+    rtl && o.latin
+      ? scriptRuns(content)
+          .map(({ arabic, text }) =>
+            arabic
+              ? `<tspan>${esc(text)}</tspan>`
+              : `<tspan font-family="${o.latin!.family}"${o.latin!.weight ? ` font-weight="${o.latin!.weight}"` : ""}>${esc(text)}</tspan>`,
+          )
+          .join("")
+      : `<tspan>${esc(content)}</tspan>`;
+  const body = rtl ? `\u202B${runs}\u202C` : runs;
   const t = (tx: number, ty: number, fill: string) =>
-    `<text x="${tx}" y="${ty}" font-family="${o.family}" font-size="${o.size}" ` +
-    `font-weight="${o.weight ?? 400}" fill="${fill}"><tspan>${esc(content)}</tspan></text>`;
+    `<text x="${tx}" y="${ty}"${end ? ` text-anchor="end"` : ""} font-family="${o.family}" ` +
+    `font-size="${o.size}" font-weight="${o.weight ?? 400}" fill="${fill}">${body}</text>`;
   return (o.shadow === false ? "" : t(x + 3, y + 3, "#0b0b1a")) + t(x, y, o.fill);
 }
 
@@ -121,15 +177,52 @@ export function wrap(text: string, maxChars: number, maxLines: number): string[]
   return kept;
 }
 
-/** Pick the largest title size whose wrapped text fits in the box. */
-export function fitTitle(title: string, boxWidth: number, maxLines: number, sizes = [36, 30, 26]) {
+/**
+ * Pick the largest title size whose wrapped text fits in the box. `charWidth` is the average
+ * glyph width in ems: 1 for Press Start 2P (monospaced, square), about 0.42 for Handjet.
+ */
+export function fitTitle(
+  title: string,
+  boxWidth: number,
+  maxLines: number,
+  sizes = [36, 30, 26],
+  charWidth = 1,
+) {
+  const chars = (size: number) => Math.floor(boxWidth / (size * charWidth));
   for (const size of sizes) {
-    const lines = wrap(title, Math.floor(boxWidth / size), maxLines + 1);
+    const lines = wrap(title, chars(size), maxLines + 1);
     if (lines.length <= maxLines) return { size, lines };
   }
   const size = sizes.at(-1)!;
-  return { size, lines: wrap(title, Math.floor(boxWidth / size), maxLines) };
+  return { size, lines: wrap(title, chars(size), maxLines) };
 }
+
+/** Fonts per direction: the Latin pixel face, or Handjet + IBM Plex Sans Arabic. */
+export const ogFonts = {
+  ltr: {
+    display: "Press Start 2P",
+    sans: "IBM Plex Sans",
+    latinDisplay: { family: "Press Start 2P" },
+    latinSans: { family: "IBM Plex Sans" },
+    sizes: [36, 30, 26],
+    charWidth: 1,
+    leading: 1.55,
+    displayWeight: 400,
+  },
+  rtl: {
+    display: "Handjet",
+    sans: "IBM Plex Sans Arabic",
+    /** faces for Latin runs in Arabic lines */
+    // the Latin Handjet file names itself "Handjet Medium" (no typographic family), which
+    // also keeps it apart from the Arabic file's "Handjet"
+    latinDisplay: { family: "Handjet Medium", weight: 400 },
+    latinSans: { family: "IBM Plex Sans" },
+    sizes: [60, 52, 46],
+    charWidth: 0.42,
+    leading: 1.25,
+    displayWeight: 600,
+  },
+} as const;
 
 export interface CardInput {
   /** small label above the title, e.g. "Article · Engineering" or "Project" */
@@ -138,39 +231,124 @@ export interface CardInput {
   name: string;
   host: string;
   layers: readonly Layer[];
+  dir?: Dir;
 }
 
-/** A post or project card: portrait on the left, a panel with kicker, title, name and host. */
+/** Portrait frame size for a given scale (64 px grid + padding). */
+const frameOf = (scale: number) => 64 * scale + 28;
+
+/**
+ * A post or project card: portrait on the left (right in Arabic), a panel with kicker, title,
+ * name and host.
+ */
 export function contentCard(c: CardInput): string {
-  const px = 380;
+  const dir = c.dir ?? "ltr";
+  const f = ogFonts[dir];
+  const rtl = dir === "rtl";
   const pw = 760;
+  const px = rtl ? OG_W - 380 - pw : 380;
   const py = 110;
   const ph = 410;
-  const { size, lines } = fitTitle(c.title, pw - 96, 4);
-  const lineH = Math.round(size * 1.55);
-  const titleTop = py + 120;
+  // text starts 48px inside the panel, from the left or (Arabic) from the right
+  const tx = rtl ? px + pw - 48 : px + 48;
+  const { size, lines } = fitTitle(c.title, pw - 96, rtl ? 3 : 4, [...f.sizes], f.charWidth);
+  const lineH = Math.round(size * f.leading);
+  const titleTop = py + (rtl ? 90 : 120);
   const footer = [c.name, c.host].filter(Boolean).join("  ·  ");
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_W}" height="${OG_H}" viewBox="0 0 ${OG_W} ${OG_H}">` +
     ogBackground() +
-    ogPortrait(c.layers, 52, 173, 4) +
+    ogPortrait(c.layers, rtl ? OG_W - 52 - frameOf(4) : 52, 173, 4) +
     ogPanel(px, py, pw, ph) +
-    ogText(px + 48, py + 68, c.kicker, {
+    ogText(tx, py + 68, c.kicker, {
       size: 26,
-      family: "IBM Plex Sans",
+      family: f.sans,
       fill: "#ffeec8",
       weight: 600,
+      dir,
+      latin: f.latinSans,
     }) +
     lines
       .map((line, i) =>
-        ogText(px + 48, titleTop + i * lineH + size, line, {
+        ogText(tx, titleTop + i * lineH + size, line, {
           size,
-          family: "Press Start 2P",
+          family: f.display,
           fill: "#ffffff",
+          weight: f.displayWeight,
+          dir,
+          latin: f.latinDisplay,
         }),
       )
       .join("") +
-    ogText(px + 48, py + ph - 44, footer, { size: 24, family: "IBM Plex Sans", fill: "#c8fbfd" }) +
+    ogText(tx, py + ph - 44, footer, {
+      size: 24,
+      family: f.sans,
+      fill: "#c8fbfd",
+      dir,
+      latin: f.latinSans,
+    }) +
+    "</svg>"
+  );
+}
+
+export interface DefaultCardInput {
+  logo: string;
+  /** the name in the page language, shown under the logo when it differs (Arabic) */
+  localName?: string;
+  tagline: string;
+  affiliations: readonly string[];
+  host: string;
+  layers: readonly Layer[];
+  dir?: Dir;
+}
+
+/** The site-wide card (home and pages without their own image): big portrait, name, role. */
+export function defaultCard(c: DefaultCardInput): string {
+  const dir = c.dir ?? "ltr";
+  const f = ogFonts[dir];
+  const rtl = dir === "rtl";
+  const pw = 640;
+  const px = rtl ? OG_W - 492 - pw : 492;
+  const tx = rtl ? px + pw - 48 : px + 48;
+  const [roleA, roleB] = splitRole(c.tagline);
+  const sans = (size: number, fill: string, weight = 400) => ({
+    size,
+    family: f.sans,
+    fill,
+    weight,
+    dir,
+    latin: f.latinSans,
+  });
+  const latin = { size: 40, family: "Press Start 2P", fill: "#ffeec8" };
+  const top = rtl ? 205 : 240;
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_W}" height="${OG_H}" viewBox="0 0 ${OG_W} ${OG_H}">` +
+    ogBackground() +
+    ogPortrait(c.layers, rtl ? OG_W - 70 - frameOf(5) : 70, 117, 5) +
+    ogPanel(px, 135, pw, 360) +
+    // the Latin logo keeps its own direction; in Arabic it is right-aligned like the rest
+    ogText(tx, top, c.logo, { ...latin, align: rtl ? "end" : "start" }) +
+    (c.localName
+      ? ogText(tx, top + 58, c.localName, {
+          size: 48,
+          family: f.display,
+          fill: "#ffeec8",
+          weight: f.displayWeight,
+          dir,
+          latin: f.latinDisplay,
+        })
+      : "") +
+    ogText(tx, rtl ? 338 : 318, roleA, sans(32, "#ffffff", 600)) +
+    ogText(tx, rtl ? 382 : 362, roleB, sans(32, "#ffffff", 600)) +
+    ogText(tx, 430, c.affiliations.join("  ·  "), sans(24, "#f4f6fb")) +
+    (c.host
+      ? ogText(tx, 466, c.host, {
+          size: 16,
+          family: "Press Start 2P",
+          fill: "#c8fbfd",
+          align: rtl ? "end" : "start",
+        })
+      : "") +
     "</svg>"
   );
 }

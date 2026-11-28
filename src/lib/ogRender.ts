@@ -6,6 +6,10 @@ const FONTS = [
   "@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff",
   "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff",
   "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff",
+  "@fontsource/handjet/files/handjet-arabic-600-normal.woff",
+  "@fontsource/handjet/files/handjet-latin-500-normal.woff",
+  "@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-400-normal.woff",
+  "@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-600-normal.woff",
 ];
 
 /** TTF paths for resvg (resvg 2.6 ignores in-memory font buffers, so they must be files). */

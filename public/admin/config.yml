@@ -127,7 +127,7 @@ collections:
       - name: about-en
         label: About page (English)
         file: src/content/about/en.md
-        fields:
+        fields: &about_fields
           - { name: title, label: Title, widget: string }
           - { name: description, label: Description, widget: text }
           - name: skills
@@ -165,7 +165,7 @@ collections:
       - name: contact-en
         label: Contact page & FAQ (English)
         file: src/content/contact/en.md
-        fields:
+        fields: &contact_fields
           - { name: title, label: Title, widget: string }
           - { name: description, label: Description, widget: text }
           - name: faq
@@ -175,3 +175,12 @@ collections:
               - { name: question, label: Question, widget: string }
               - { name: answer, label: Answer, widget: text }
           - { name: body, label: Intro, widget: markdown }
+      # The Arabic pages use the same fields (YAML anchors above).
+      - name: about-ar
+        label: About page (Arabic)
+        file: src/content/about/ar.md
+        fields: *about_fields
+      - name: contact-ar
+        label: Contact page & FAQ (Arabic)
+        file: src/content/contact/ar.md
+        fields: *contact_fields

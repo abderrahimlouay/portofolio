@@ -74,7 +74,7 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 400;
+    font-weight: var(--heading-weight);
     line-height: var(--leading-display);
     color: var(--heading);
     text-wrap: balance;

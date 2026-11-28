@@ -6,11 +6,13 @@
 //   public/avatar/avatar-<expr>.png     64px (1×), -4x.png (256px), -8x.png (512px)
 //   public/favicon.svg, favicon-32.png, favicon-16.png, apple-touch-icon.png (180px)
 //   public/og/default.png               1200×630 default social image (card layout: src/lib/og.ts)
+//   public/og/ar/default.png            the same in Arabic, mirrored
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { Resvg } from "@resvg/resvg-js";
+import { ar } from "../src/i18n/ar.ts";
 import { en } from "../src/i18n/en.ts";
 import { site } from "../src/config/site.ts";
-import { ogBackground, ogPanel, ogPortrait, ogText, splitRole } from "../src/lib/og.ts";
+import { defaultCard } from "../src/lib/og.ts";
 import { renderPng } from "../src/lib/ogRender.ts";
 import { gridToPaths, parseGrid } from "./lib/pixelgrid.mjs";
 
@@ -71,23 +73,21 @@ export function buildAvatar() {
   };
 }
 
-// ---------- Open Graph default image ----------
-function defaultOg(neutral) {
+// ---------- Open Graph default images (layout: defaultCard in src/lib/og.ts) ----------
+function defaultOg(neutral, locale) {
   const host = process.env.SITE_URL ? new URL(process.env.SITE_URL).host : "";
-  const [roleA, roleB] = splitRole(en["site.tagline"]);
-  const sans = (size, fill, weight = 400) => ({ size, family: "IBM Plex Sans", fill, weight });
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">` +
-    ogBackground() +
-    ogPortrait(layers(neutral), 70, 117, 5) +
-    ogPanel(492, 135, 640, 360) +
-    ogText(540, 240, site.logo, { size: 40, family: "Press Start 2P", fill: "#ffeec8" }) +
-    ogText(540, 318, roleA, sans(32, "#ffffff", 600)) +
-    ogText(540, 362, roleB, sans(32, "#ffffff", 600)) +
-    ogText(540, 420, site.affiliations.join("  ·  "), sans(24, "#f4f6fb")) +
-    (host ? ogText(540, 456, host, { size: 16, family: "Press Start 2P", fill: "#c8fbfd" }) : "") +
-    "</svg>";
-  return renderPng(svg);
+  const rtl = locale === "ar";
+  return renderPng(
+    defaultCard({
+      logo: site.logo,
+      localName: rtl ? site.nameAr : undefined,
+      tagline: (rtl ? ar : en)["site.tagline"],
+      affiliations: site.affiliations,
+      host,
+      layers: layers(neutral),
+      dir: rtl ? "rtl" : "ltr",
+    }),
+  );
 }
 
 // ---------- main ----------
@@ -131,6 +131,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     "</g></svg>";
   write("public/apple-touch-icon.png", png(touch, 180));
 
-  write("public/og/default.png", defaultOg(a.neutral));
-  console.log("avatar: expressions, PNGs, favicons and default OG image generated");
+  write("public/og/default.png", defaultOg(a.neutral, "en"));
+  write("public/og/ar/default.png", defaultOg(a.neutral, "ar"));
+  console.log("avatar: expressions, PNGs, favicons and default OG images generated");
 }

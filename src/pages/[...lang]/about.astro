@@ -12,12 +12,13 @@ import SectionHeading from "@/components/SectionHeading.astro";
 import TagChip from "@/components/TagChip.astro";
 import Timeline from "@/components/Timeline.astro";
 import { site } from "@/config/site.ts";
-import { localePath, useT } from "@/i18n/index.ts";
+import { type Locale, localePath, localePaths, useT } from "@/i18n/index.ts";
 import Base from "@/layouts/Base.astro";
 import { hasCv } from "@/lib/files.ts";
 import { personLd } from "@/lib/jsonld.ts";
 
-const locale = "en";
+export const getStaticPaths = () => localePaths();
+const { locale } = Astro.props as { locale: Locale };
 const t = useT(locale);
 const entry = await getEntry("about", locale);
 if (!entry) throw new Error(`src/content/about/${locale}.md is missing`);
@@ -146,8 +147,8 @@ const href = (h: string) => (h.startsWith("/") ? localePath(locale, h) : h);
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    font-size: 0.75rem;
-    line-height: 1.6;
+    font-size: calc(0.75rem * var(--display-scale));
+    line-height: var(--leading-display);
   }
   .chips {
     --cluster-gap: var(--space-2);

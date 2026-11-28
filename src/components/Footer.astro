@@ -1,5 +1,5 @@
 ---
-import { site, socialLinks } from "@/config/site.ts";
+import { nameIn, site, socialLinks } from "@/config/site.ts";
 import { type Locale, localePath, useT } from "@/i18n/index.ts";
 import PixelIcon from "./PixelIcon.astro";
 
@@ -16,7 +16,7 @@ const socials = socialLinks();
 <footer class="site-footer">
   <div class="container grid">
     <div class="who">
-      <p>{t("footer.copyright", { year, name: site.name })}</p>
+      <p>{t("footer.copyright", { year, name: nameIn(locale) })}</p>
       <p class="small">{t("footer.licence")}</p>
     </div>
 

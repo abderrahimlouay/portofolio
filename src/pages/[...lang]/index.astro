@@ -8,15 +8,16 @@ import PostRow from "@/components/PostRow.astro";
 import ProjectCard from "@/components/ProjectCard.astro";
 import SectionHeading from "@/components/SectionHeading.astro";
 import SunsetHero from "@/components/SunsetHero.astro";
-import { site } from "@/config/site.ts";
+import { nameIn, site } from "@/config/site.ts";
 import { hasCv } from "@/lib/files.ts";
-import { localePath, useT } from "@/i18n/index.ts";
+import { type Locale, localePath, localePaths, useT } from "@/i18n/index.ts";
 import Base from "@/layouts/Base.astro";
 import { getPosts, getProjects, toUpdates } from "@/lib/content.ts";
 import { latestUpdates } from "@/lib/updates.ts";
 import { personLd } from "@/lib/jsonld.ts";
 
-const locale = "en";
+export const getStaticPaths = () => localePaths();
+const { locale } = Astro.props as { locale: Locale };
 const t = useT(locale);
 const projects = await getProjects(locale);
 const posts = await getPosts(locale);
@@ -30,7 +31,7 @@ const latest = latestUpdates(updates.projects, updates.posts, 3);
     <Panel padding="lg" class="hero">
       <Avatar size={192} framed alt={t("home.portraitAlt")} class="portrait" />
       <div class="intro">
-        <h1>{site.name}</h1>
+        <h1>{nameIn(locale)}</h1>
         <p class="role">{t("site.tagline")}</p>
         <p class="pitch">{t("home.pitch")}</p>
         <div class="cluster actions">

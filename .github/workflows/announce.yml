@@ -34,7 +34,7 @@ jobs:
           path: .announce
           key: announce-${{ github.run_id }}
           restore-keys: announce-
-      - run: node scripts/announce.mjs dist/client/rss.xml
+      - run: node scripts/announce.mjs dist/client/rss.xml dist/client/ar/rss.xml
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
